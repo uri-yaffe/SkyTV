@@ -1,0 +1,96 @@
+# SkyTV
+
+Live aircraft on a full-screen map on Apple TV. Data comes from the adsb.fi open API
+(on by default) and the dump1090-mutability receiver on the Raspberry Pi. While the Pi has
+a fresh position for an aircraft, its data is used instead of adsb.fi's.
+
+- adsb.fi: `https://opendata.adsb.fi/api/v2/lat/{lat}/lon/{lon}/dist/{nm}`, polled every 2 s (their limit is 1 request/s, non-commercial use). It can be turned off in Settings.
+- Receiver feed: `http://your-dump1090-host.local/dump1090/data/aircraft.json`, polled every second
+- Antenna location: in order of priority, the location set in Settings, then
+  `http://your-dump1090-host.local/dump1090/data/receiver.json` (saved on the Apple TV), then a built-in
+  default of 32.0853, 34.7818. The map and adsb.fi work even while the Pi is off.
+
+Requires tvOS 17 or later.
+
+## Project layout
+
+```
+SkyTV/
+  SkyTVApp.swift              App entry; creates settings + store
+  Models/
+    Aircraft.swift            Tracked aircraft, merges reports, keeps the trail
+    Aircraft+Display.swift    Altitude colors and formatted text
+    AppSettings.swift         Preferences (UserDefaults)
+  Services/
+    FeedModels.swift          JSON decoding for dump1090 and adsb.fi (readsb) formats
+    FeedClient.swift          URLs + HTTP fetching
+    AircraftStore.swift       Polling loops, merging, pruning
+  Views/
+    ContentView.swift         Main screen, Siri Remote handling, overlays
+    AircraftMapView.swift     Map, range rings, trails, aircraft icons
+    CameraState.swift         Pan/zoom math
+    AircraftListView.swift    Side list
+    AircraftDetailCard.swift  Selected aircraft details
+    StatusViews.swift         Status HUD, altitude legend, remote hint
+    SettingsView.swift        Settings screen
+Info.plist                    ATS exception (plain HTTP to the Pi)
+```
+
+The project uses Xcode's folder-synced groups, so new `.swift` files inside `SkyTV/` are
+picked up automatically.
+
+## Siri Remote
+
+| Where | Button | Action |
+|---|---|---|
+| Map | Click ▲ ▼ ◀ ▶ (edge of the clickpad) | Pan |
+| Map | Play/Pause | Toggle zoom mode (▲/▶ zoom in, ▼/◀ zoom out) |
+| Map | Click center | Select the aircraft under the crosshair |
+| Map | Back | Leave zoom mode, then clear selection, then go to the menu bar |
+| Menu bar | ✥ / List / ◎ / ⚙ | Control map / aircraft list / re-center / Settings |
+| List | Click a row | Select and center on that aircraft |
+| List | Back | Close the list |
+| Menu bar | Back | Exit to the Home screen |
+
+## Fix the Pi's antenna location
+
+`receiver.json` currently reports `lat 0.00, lon 34.7818`. dump1090 discards decoded positions
+that are more than about 300 nm from the configured location, so with lat 0 it most likely
+throws away every position, and the app shows "Receiver is sending no positions". On the Pi:
+
+```sh
+sudo nano /etc/default/dump1090-mutability     # set LAT="32.xxxx" and LON="34.xxxx"
+sudo systemctl restart dump1090-mutability
+```
+
+(Or run `sudo dpkg-reconfigure dump1090-mutability`.) Until then, you can enter the location
+under Settings → Antenna location. That centers the map and the adsb.fi layer, but it doesn't
+bring back the Pi's discarded positions.
+
+## Install on Apple TV with a free Apple ID
+
+1. **Install Xcode** from the Mac App Store and open it once. When it asks which platforms to
+   install, include **tvOS**. If you skip that, add it later in Xcode → Settings → Components.
+2. **Add your Apple ID:** Xcode → Settings → Accounts → **+** → Apple ID. A free account shows
+   up as "*Your Name* (Personal Team)".
+3. **Open `SkyTV.xcodeproj`**, select the **SkyTV** target → **Signing & Capabilities** →
+   Team: your Personal Team. If Xcode says the bundle identifier isn't available, change
+   `com.uyaffe.skytv` to something unique.
+4. **Pair the Apple TV** (the Mac and Apple TV must be on the same network):
+   - On the Apple TV: Settings → Remotes and Devices → **Remote App and Devices**. Leave this screen open.
+   - On the Mac: Xcode → Window → **Devices and Simulators**. The Apple TV appears under
+     *Discovered*. Click **Pair** and enter the code shown on the TV.
+   - The first time, Xcode copies debug support files to the Apple TV, which can take several minutes.
+5. **Run:** choose the Apple TV as the run destination in the Xcode toolbar and press **⌘R**.
+   - If Xcode asks you to enable Developer Mode, turn it on in the Apple TV's Settings
+     (Privacy & Security → Developer Mode) and restart the Apple TV.
+   - If the app installs but won't open because the developer isn't trusted, approve your
+     Apple ID's profile under the Apple TV's Settings → General → Device Management
+     (on some tvOS versions it's under Profiles).
+
+**Free-account limits:** the app stops launching after **7 days**. Reconnect and press ⌘R in
+Xcode to re-sign it; your settings are kept. A free team can have up to 3 apps installed per
+device.
+
+The app has no icon yet, so it shows a blank tile on the Home screen. A tvOS icon is an
+"App Icon & Top Shelf Image" set in an asset catalog. You can add one later.

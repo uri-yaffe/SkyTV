@@ -1,0 +1,94 @@
+import CoreLocation
+import Foundation
+import Observation
+
+/// User preferences, persisted in UserDefaults.
+@MainActor
+@Observable
+final class AppSettings {
+    static let defaultReceiverURL = "http://your-dump1090-host.local/dump1090"
+    static let radiusOptions = [25, 50, 100, 150, 250]
+    /// How much the whole screen is darkened, in percent.
+    static let dimLevels = [0, 30, 50, 70, 85]
+    /// The Pi's location from receiver.json; used until the Pi or Settings provide one.
+    static let defaultLocation = CLLocationCoordinate2D(latitude: 32.0853, longitude: 34.7818)
+
+    /// Folder that contains data/aircraft.json and data/receiver.json.
+    var receiverURL: String { didSet { save(receiverURL, Key.receiverURL) } }
+    var adsbfiEnabled: Bool { didSet { save(adsbfiEnabled, Key.adsbfiEnabled) } }
+    var adsbfiRadiusNM: Int { didSet { save(adsbfiRadiusNM, Key.adsbfiRadiusNM) } }
+    /// Optional manual antenna location; overrides receiver.json when both fields are valid.
+    var manualLatitude: String { didSet { save(manualLatitude, Key.manualLatitude) } }
+    var manualLongitude: String { didSet { save(manualLongitude, Key.manualLongitude) } }
+    var mapStyle: MapStyleOption { didSet { save(mapStyle.rawValue, Key.mapStyle) } }
+    var aircraftColor: AircraftColorOption { didSet { save(aircraftColor.rawValue, Key.aircraftColor) } }
+    var hideStationary: Bool { didSet { save(hideStationary, Key.hideStationary) } }
+    var dimLevel: Int { didSet { save(dimLevel, Key.dimLevel) } }
+    var labelLogo: Bool { didSet { save(labelLogo, Key.labelLogo) } }
+    var labelRoute: Bool { didSet { save(labelRoute, Key.labelRoute) } }
+    var labelCallsign: Bool { didSet { save(labelCallsign, Key.labelCallsign) } }
+    var labelType: Bool { didSet { save(labelType, Key.labelType) } }
+    var labelAltitude: Bool { didSet { save(labelAltitude, Key.labelAltitude) } }
+    var labelSpeed: Bool { didSet { save(labelSpeed, Key.labelSpeed) } }
+
+    init() {
+        let defaults = UserDefaults.standard
+        receiverURL = defaults.string(forKey: Key.receiverURL) ?? Self.defaultReceiverURL
+        adsbfiEnabled = defaults.object(forKey: Key.adsbfiEnabled) as? Bool ?? true
+        adsbfiRadiusNM = defaults.object(forKey: Key.adsbfiRadiusNM) as? Int ?? 100
+        manualLatitude = defaults.string(forKey: Key.manualLatitude) ?? ""
+        manualLongitude = defaults.string(forKey: Key.manualLongitude) ?? ""
+        mapStyle = defaults.string(forKey: Key.mapStyle).flatMap(MapStyleOption.init) ?? .satelliteLabels
+        aircraftColor = defaults.string(forKey: Key.aircraftColor).flatMap(AircraftColorOption.init) ?? .yellow
+        hideStationary = defaults.object(forKey: Key.hideStationary) as? Bool ?? true
+        dimLevel = defaults.object(forKey: Key.dimLevel) as? Int ?? 0
+        labelLogo = defaults.object(forKey: Key.labelLogo) as? Bool ?? true
+        labelRoute = defaults.object(forKey: Key.labelRoute) as? Bool ?? true
+        labelCallsign = defaults.object(forKey: Key.labelCallsign) as? Bool ?? true
+        labelType = defaults.object(forKey: Key.labelType) as? Bool ?? false
+        labelAltitude = defaults.object(forKey: Key.labelAltitude) as? Bool ?? false
+        labelSpeed = defaults.object(forKey: Key.labelSpeed) as? Bool ?? false
+    }
+
+    /// Steps to the next dim level, wrapping back to off.
+    func cycleDimLevel() {
+        let index = Self.dimLevels.firstIndex(of: dimLevel) ?? 0
+        dimLevel = Self.dimLevels[(index + 1) % Self.dimLevels.count]
+    }
+
+    var labelFields: LabelFields {
+        LabelFields(logo: labelLogo, route: labelRoute, callsign: labelCallsign, type: labelType, altitude: labelAltitude, speed: labelSpeed)
+    }
+
+    var manualLocation: CLLocationCoordinate2D? {
+        guard let lat = Self.parse(manualLatitude), let lon = Self.parse(manualLongitude),
+              (-90...90).contains(lat), (-180...180).contains(lon) else { return nil }
+        return CLLocationCoordinate2D(latitude: lat, longitude: lon)
+    }
+
+    private static func parse(_ text: String) -> Double? {
+        Double(text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: "."))
+    }
+
+    private func save(_ value: Any, _ key: String) {
+        UserDefaults.standard.set(value, forKey: key)
+    }
+
+    private enum Key {
+        static let receiverURL = "receiverURL"
+        static let adsbfiEnabled = "adsbfiEnabled"
+        static let adsbfiRadiusNM = "adsbfiRadiusNM"
+        static let manualLatitude = "manualLatitude"
+        static let manualLongitude = "manualLongitude"
+        static let mapStyle = "mapStyle"
+        static let aircraftColor = "markerColor"   // renamed when trails got their own altitude colors
+        static let hideStationary = "hideStationary"
+        static let dimLevel = "dimLevel"
+        static let labelLogo = "labelLogo"
+        static let labelRoute = "labelRoute"
+        static let labelCallsign = "labelCallsign"
+        static let labelType = "labelType"
+        static let labelAltitude = "labelAltitude"
+        static let labelSpeed = "labelSpeed"
+    }
+}
