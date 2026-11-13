@@ -41,6 +41,7 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
     private var lastRegion: MKCoordinateRegion?
     private var receiver: CLLocationCoordinate2D?
     private var receiverItems: (overlays: [MKOverlay], annotations: [MKAnnotation]) = ([], [])
+    private var airportsAdded = false
     private var planes: [String: AircraftAnnotation] = [:]
     private var trails: [String: TrailPolyline] = [:]
     private var dimOverlay: DimOverlay?
@@ -49,6 +50,7 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
         applyStyle(view.style, to: map)
         applyDim(view.dimLevel, to: map)
         applyRegion(view.region, to: map)
+        applyAirports(to: map)
         applyReceiver(view.receiver, to: map)
         applyAircraft(view, to: map)
     }
@@ -103,6 +105,12 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
         }
         map.setRegion(region, animated: lastRegion != nil)
         lastRegion = region
+    }
+
+    private func applyAirports(to map: MKMapView) {
+        guard !airportsAdded else { return }
+        airportsAdded = true
+        map.addAnnotations(Airport.all.map { AirportAnnotation(airport: $0) })
     }
 
     private func applyReceiver(_ location: CLLocationCoordinate2D, to map: MKMapView) {
@@ -201,6 +209,8 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
             return RingLabelView(annotation: ring, text: ring.text)
         case is ReceiverAnnotation:
             return ReceiverView(annotation: annotation)
+        case let airport as AirportAnnotation:
+            return AirportAnnotationView(annotation: airport, code: airport.code)
         default:
             return nil
         }

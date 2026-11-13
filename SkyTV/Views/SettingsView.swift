@@ -37,10 +37,11 @@ struct SettingsView: View {
                     ChoiceRow("Radius", selection: $settings.adsbfiRadiusNM, options: AppSettings.radiusOptions) { "\($0) nm" }
                 }
 
-                SettingsSection("Map", footer: "Trails are always colored by altitude. Standing still means on the ground at under 5 kt, e.g. parked at the gate. Airborne aircraft are always shown. Dark gray map: \(MapStyleOption.darkGrayAttribution).") {
+                SettingsSection("Map", footer: "Trails are always colored by altitude. Standing still means on the ground at under 5 kt, e.g. parked at the gate. Airborne aircraft are always shown. The status panel shows whether the receiver and adsb.fi are connected. Dark gray map: \(MapStyleOption.darkGrayAttribution).") {
                     ChoiceRow("Map style", selection: $settings.mapStyle, options: MapStyleOption.allCases) { $0.title }
                     ChoiceRow("Aircraft color", selection: $settings.aircraftColor, options: AircraftColorOption.allCases) { $0.title }
                     ToggleRow("Hide aircraft standing still", isOn: $settings.hideStationary)
+                    ToggleRow("Show status panel", isOn: $settings.showStatusPanel)
                 }
 
                 SettingsSection("Night", footer: "Darkens the map only; aircraft, trails and the clock stay bright. The moon button in the menu bar steps through the same levels.") {

@@ -39,6 +39,33 @@ final class ReceiverAnnotation: NSObject, MKAnnotation {
     }
 }
 
+/// An airport marker. `coordinate` is the aerodrome reference point.
+struct Airport {
+    let iata: String
+    let coordinate: CLLocationCoordinate2D
+
+    /// Fields inside the antenna's coverage.
+    /// TLV and ETM are Israel AIP ARPs (320034N 0345308E, 294338N 0350051E).
+    /// HFA and VDA are surveyed reference points on the field.
+    /// Ovda (VDA) no longer takes civil flights; Ramon replaced it in 2019.
+    static let all: [Airport] = [
+        Airport(iata: "TLV", coordinate: CLLocationCoordinate2D(latitude: 32.009444, longitude: 34.885556)),
+        Airport(iata: "ETM", coordinate: CLLocationCoordinate2D(latitude: 29.727222, longitude: 35.014167)),
+        Airport(iata: "HFA", coordinate: CLLocationCoordinate2D(latitude: 32.810219, longitude: 35.043719)),
+        Airport(iata: "VDA", coordinate: CLLocationCoordinate2D(latitude: 29.940300, longitude: 34.935799)),
+    ]
+}
+
+final class AirportAnnotation: NSObject, MKAnnotation {
+    let coordinate: CLLocationCoordinate2D
+    let code: String
+
+    init(airport: Airport) {
+        coordinate = airport.coordinate
+        code = airport.iata
+    }
+}
+
 /// A trail colored by altitude along its length; remembers its newest point so unchanged trails aren't redrawn.
 final class TrailPolyline: MKPolyline {
     var colors: [UIColor] = []
@@ -208,16 +235,142 @@ final class RingLabelView: MKAnnotationView {
     }
 }
 
+/// Home antenna: a gold badge with a white rim and a glow, large enough to see from the couch.
+/// The previous marker was a thin cyan antenna symbol, which read as black on the dark map.
 final class ReceiverView: MKAnnotationView {
+    /// One flat color, so every layer of the symbol stays dark against the gold fill.
+    private static let glyph: UIImage? = {
+        let symbol = UIImage.SymbolConfiguration(pointSize: 28, weight: .bold)
+        guard let image = UIImage(systemName: "antenna.radiowaves.left.and.right", withConfiguration: symbol) else { return nil }
+        let tint = UIColor(white: 0.08, alpha: 1)
+        let rect = CGRect(origin: .zero, size: image.size)
+        return UIGraphicsImageRenderer(size: image.size).image { renderer in
+            renderer.cgContext.setFillColor(tint.cgColor)
+            renderer.cgContext.fill(rect)
+            image.withRenderingMode(.alwaysOriginal).draw(in: rect, blendMode: .destinationIn, alpha: 1)
+        }
+    }()
+
     init(annotation: MKAnnotation) {
         super.init(annotation: annotation, reuseIdentifier: nil)
-        let symbol = UIImage.SymbolConfiguration(pointSize: 30, weight: .regular)
-        image = UIImage(systemName: "antenna.radiowaves.left.and.right", withConfiguration: symbol)?
-            .withTintColor(.systemCyan, renderingMode: .alwaysOriginal)
+        let fill = MapBadge.antennaFill
+        let badge = MapBadge.circle(diameter: 50, fill: fill, glyph: Self.glyph)
+        frame = CGRect(origin: .zero, size: badge.size)
+        let icon = UIImageView(image: badge)
+        icon.frame = bounds
+        MapBadge.applyGlow(icon, color: fill)
+        addSubview(icon)
+        // Above unselected aircraft; a selected aircraft still wins.
+        zPriority = .defaultSelected
+        clipsToBounds = false
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) is not used")
+    }
+}
+
+/// Airport: same rim-and-glow treatment as the antenna, as a cyan diamond with its IATA code.
+final class AirportAnnotationView: MKAnnotationView {
+    init(annotation: MKAnnotation, code: String) {
+        super.init(annotation: annotation, reuseIdentifier: nil)
+        let fill = MapBadge.airportFill
+        let badge = MapBadge.diamond(diameter: 28, fill: fill)
+        let icon = UIImageView(image: badge)
+        icon.frame = CGRect(origin: .zero, size: badge.size)
+        MapBadge.applyGlow(icon, color: fill)
+
+        let label = UILabel()
+        label.text = code
+        label.font = .monospacedSystemFont(ofSize: 22, weight: .bold)
+        label.textColor = .white
+        label.layer.shadowColor = UIColor.black.cgColor
+        label.layer.shadowOpacity = 1
+        label.layer.shadowRadius = 3
+        label.layer.shadowOffset = .zero
+        label.sizeToFit()
+
+        let width = max(badge.size.width, label.bounds.width)
+        label.frame.origin = CGPoint(x: (width - label.bounds.width) / 2, y: badge.size.height + 2)
+        icon.frame.origin.x = (width - badge.size.width) / 2
+        frame = CGRect(x: 0, y: 0, width: width, height: label.frame.maxY)
+        addSubview(icon)
+        addSubview(label)
+        // The diamond, not the label under it, sits on the aerodrome.
+        centerOffset = CGPoint(x: 0, y: (frame.height - badge.size.height) / 2)
+        // Above unselected aircraft so the code stays readable in traffic; a selected aircraft still wins.
+        zPriority = .defaultSelected
+        clipsToBounds = false
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not used")
+    }
+}
+
+/// Bright fill, white rim, dark edge. Readable on the dark map and on satellite.
+private enum MapBadge {
+    static let antennaFill = UIColor(red: 1, green: 0.84, blue: 0.05, alpha: 1)
+    static let airportFill = UIColor(red: 0.15, green: 0.86, blue: 1, alpha: 1)
+
+    static func applyGlow(_ view: UIView, color: UIColor) {
+        view.layer.shadowColor = color.cgColor
+        view.layer.shadowOpacity = 1
+        view.layer.shadowRadius = 10
+        view.layer.shadowOffset = .zero
+    }
+
+    static func circle(diameter: CGFloat, fill: UIColor, glyph: UIImage?) -> UIImage {
+        image(diameter: diameter, fill: fill, glyph: glyph) { context, rect in
+            context.fillEllipse(in: rect)
+        }
+    }
+
+    static func diamond(diameter: CGFloat, fill: UIColor) -> UIImage {
+        image(diameter: diameter, fill: fill, glyph: nil) { context, rect in
+            context.addPath(diamondPath(in: rect))
+            context.fillPath()
+        }
+    }
+
+    private static func diamondPath(in rect: CGRect) -> CGPath {
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.midY))
+        path.closeSubpath()
+        return path
+    }
+
+    private static func image(diameter: CGFloat, fill: UIColor, glyph: UIImage?,
+                              shape: (CGContext, CGRect) -> Void) -> UIImage {
+        let rim: CGFloat = 3.5
+        let edge: CGFloat = 4
+        let pad: CGFloat = 1     // keeps the outer edge from being clipped at the image bounds
+        let side = diameter + 2 * (rim + edge + pad)
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { renderer in
+            let context = renderer.cgContext
+            let center = CGPoint(x: side / 2, y: side / 2)
+            func box(_ extra: CGFloat) -> CGRect {
+                let length = diameter + 2 * extra
+                return CGRect(x: center.x - length / 2, y: center.y - length / 2, width: length, height: length)
+            }
+
+            context.setFillColor(UIColor(white: 0.05, alpha: 1).cgColor)
+            shape(context, box(rim + edge))
+            context.setFillColor(UIColor.white.cgColor)
+            shape(context, box(rim))
+            context.setFillColor(fill.cgColor)
+            shape(context, box(0))
+
+            guard let glyph, glyph.size.width > 0, glyph.size.height > 0 else { return }
+            let maxSide = diameter * 0.62
+            let scale = min(maxSide / glyph.size.width, maxSide / glyph.size.height)
+            let fitted = CGSize(width: glyph.size.width * scale, height: glyph.size.height * scale)
+            glyph.draw(in: CGRect(x: center.x - fitted.width / 2, y: center.y - fitted.height / 2,
+                                  width: fitted.width, height: fitted.height))
+        }
     }
 }
 

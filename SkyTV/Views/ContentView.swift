@@ -160,7 +160,10 @@ struct ContentView: View {
         HStack(alignment: .top, spacing: 40) {
             VStack(alignment: .leading, spacing: 24) {
                 menuBar
-                StatusHUD(store: store, onMapCount: mapAircraft.count, adsbfiEnabled: settings.adsbfiEnabled)
+                // Hidden unless turned back on in Settings. Feed status is still tracked.
+                if settings.showStatusPanel {
+                    StatusHUD(store: store, onMapCount: mapAircraft.count, adsbfiEnabled: settings.adsbfiEnabled)
+                }
                 if showList {
                     AircraftListView(aircraft: store.sortedAircraft.filter(isShown), distance: store.distanceNM(to:), onSelect: select)
                         .onExitCommand {

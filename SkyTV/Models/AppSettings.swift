@@ -24,6 +24,8 @@ final class AppSettings {
     var aircraftColor: AircraftColorOption { didSet { save(aircraftColor.rawValue, Key.aircraftColor) } }
     var hideStationary: Bool { didSet { save(hideStationary, Key.hideStationary) } }
     var dimLevel: Int { didSet { save(dimLevel, Key.dimLevel) } }
+    /// Feed-health panel on the map. Off by default; the store still tracks receiver and adsb.fi status.
+    var showStatusPanel: Bool { didSet { save(showStatusPanel, Key.showStatusPanel) } }
     var labelLogo: Bool { didSet { save(labelLogo, Key.labelLogo) } }
     var labelRoute: Bool { didSet { save(labelRoute, Key.labelRoute) } }
     var labelCallsign: Bool { didSet { save(labelCallsign, Key.labelCallsign) } }
@@ -42,6 +44,7 @@ final class AppSettings {
         aircraftColor = defaults.string(forKey: Key.aircraftColor).flatMap(AircraftColorOption.init) ?? .yellow
         hideStationary = defaults.object(forKey: Key.hideStationary) as? Bool ?? true
         dimLevel = defaults.object(forKey: Key.dimLevel) as? Int ?? 0
+        showStatusPanel = defaults.object(forKey: Key.showStatusPanel) as? Bool ?? false
         labelLogo = defaults.object(forKey: Key.labelLogo) as? Bool ?? true
         labelRoute = defaults.object(forKey: Key.labelRoute) as? Bool ?? true
         labelCallsign = defaults.object(forKey: Key.labelCallsign) as? Bool ?? true
@@ -84,6 +87,7 @@ final class AppSettings {
         static let aircraftColor = "markerColor"   // renamed when trails got their own altitude colors
         static let hideStationary = "hideStationary"
         static let dimLevel = "dimLevel"
+        static let showStatusPanel = "showStatusPanel"
         static let labelLogo = "labelLogo"
         static let labelRoute = "labelRoute"
         static let labelCallsign = "labelCallsign"
