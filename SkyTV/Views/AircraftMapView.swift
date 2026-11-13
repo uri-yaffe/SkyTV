@@ -41,7 +41,7 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
     private var lastRegion: MKCoordinateRegion?
     private var receiver: CLLocationCoordinate2D?
     private var receiverItems: (overlays: [MKOverlay], annotations: [MKAnnotation]) = ([], [])
-    private var airportsAdded = false
+    private var runwaysAdded = false
     private var planes: [String: AircraftAnnotation] = [:]
     private var trails: [String: TrailPolyline] = [:]
     private var dimOverlay: DimOverlay?
@@ -50,7 +50,7 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
         applyStyle(view.style, to: map)
         applyDim(view.dimLevel, to: map)
         applyRegion(view.region, to: map)
-        applyAirports(to: map)
+        applyRunways(to: map)
         applyReceiver(view.receiver, to: map)
         applyAircraft(view, to: map)
     }
@@ -64,7 +64,7 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
         tileOverlays = []
         switch newStyle {
         case .darkGray:
-            // Inserted at the bottom, in order, so rings and trails stay on top.
+            // Inserted at the bottom, in order, so runways, rings, and trails stay on top.
             for (index, url) in MapStyleOption.darkGrayTileURLs.enumerated() {
                 let tiles = MKTileOverlay(urlTemplate: url)
                 tiles.canReplaceMapContent = true
@@ -90,7 +90,7 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
         if let dimOverlay { map.removeOverlay(dimOverlay) }
         dimOverlay = nil
         guard level > 0 else { return }
-        // Just above the map tiles, below rings and trails; annotations always draw above overlays.
+        // Just above the map tiles, below runways, rings, and trails; annotations always draw above overlays.
         let overlay = DimOverlay(level: level)
         map.insertOverlay(overlay, at: tileOverlays.count, level: .aboveLabels)
         dimOverlay = overlay
@@ -107,10 +107,19 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
         lastRegion = region
     }
 
-    private func applyAirports(to map: MKMapView) {
-        guard !airportsAdded else { return }
-        airportsAdded = true
-        map.addAnnotations(Airport.all.map { AirportAnnotation(airport: $0) })
+    private func applyRunways(to map: MKMapView) {
+        guard !runwaysAdded else { return }
+        runwaysAdded = true
+        // Casings first, then every white stroke, so a crossing runway doesn't cut a dark gap.
+        let casings = AirportRunway.all.map { runway -> RunwayPolyline in
+            let line = RunwayPolyline(coordinates: runway.ends, count: runway.ends.count)
+            line.isCasing = true
+            return line
+        }
+        let strokes = AirportRunway.all.map { runway in
+            RunwayPolyline(coordinates: runway.ends, count: runway.ends.count)
+        }
+        map.addOverlays(casings + strokes, level: .aboveLabels)
     }
 
     private func applyReceiver(_ location: CLLocationCoordinate2D, to map: MKMapView) {
@@ -209,8 +218,6 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
             return RingLabelView(annotation: ring, text: ring.text)
         case is ReceiverAnnotation:
             return ReceiverView(annotation: annotation)
-        case let airport as AirportAnnotation:
-            return AirportAnnotationView(annotation: airport, code: airport.code)
         default:
             return nil
         }
@@ -231,6 +238,18 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
             renderer.setColors(trail.colors.map { $0.withAlphaComponent(0.85) },
                                locations: trail.colors.indices.map { CGFloat($0) / last })
             renderer.lineWidth = 3
+            return renderer
+        case let runway as RunwayPolyline:
+            // Screen points, not meters: a real 45 m runway is sub-pixel at the usual zoom.
+            let renderer = MKPolylineRenderer(polyline: runway)
+            renderer.lineCap = .butt
+            if runway.isCasing {
+                renderer.strokeColor = UIColor(white: 0, alpha: 0.8)
+                renderer.lineWidth = 13
+            } else {
+                renderer.strokeColor = UIColor.white
+                renderer.lineWidth = 8
+            }
             return renderer
         case let circle as MKCircle:
             let renderer = MKCircleRenderer(circle: circle)
