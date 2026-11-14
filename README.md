@@ -1,10 +1,14 @@
 # SkyTV
 
-Live aircraft on a full-screen map on Apple TV. Data comes from the adsb.fi open API
-(on by default) and the dump1090-mutability receiver on the Raspberry Pi. While the Pi has
-a fresh position for an aircraft, its data is used instead of adsb.fi's.
+Live aircraft on a full-screen map on Apple TV. Data comes from the dump1090-mutability
+receiver on the Raspberry Pi and from free internet feeds (adsb.fi, airplanes.live and
+adsb.lol, each switchable in Settings). While the Pi has a fresh position for an aircraft,
+its data is used instead of the internet feeds'; between feeds, the newest report wins.
 
 - adsb.fi: `https://opendata.adsb.fi/api/v2/lat/{lat}/lon/{lon}/dist/{nm}`, polled every 2 s (their limit is 1 request/s, non-commercial use). It can be turned off in Settings.
+- airplanes.live: `https://api.airplanes.live/v2/point/{lat}/{lon}/{nm}`, polled every 2 s (on by default, non-commercial use, unfiltered, includes MLAT)
+- adsb.lol: `https://api.adsb.lol/v2/point/{lat}/{lon}/{nm}`, polled every 2 s (off by default)
+- ADS-B Exchange (globe.adsbexchange.com) is not used: it has no free API, only a paid one via RapidAPI.
 - Receiver feed: `http://your-dump1090-host.local/dump1090/data/aircraft.json`, polled every second
 - Antenna location: in order of priority, the location set in Settings, then
   `http://your-dump1090-host.local/dump1090/data/receiver.json` (saved on the Apple TV), then a built-in

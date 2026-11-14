@@ -15,7 +15,7 @@ enum FeedStatus: Equatable {
 @Observable
 final class AircraftStore {
     static let localInterval: Duration = .seconds(1)
-    static let adsbfiInterval: Duration = .seconds(2)   // adsb.fi allows at most 1 request/second
+    static let openFeedInterval: Duration = .seconds(2)   // these APIs allow at most 1 request/second each
     /// Aircraft not heard from for this many seconds are dropped.
     static let maxAge: TimeInterval = 60
     /// While our own receiver had a position for an aircraft this recently, adsb.fi data for it is ignored.
@@ -23,7 +23,8 @@ final class AircraftStore {
 
     private(set) var aircraft: [String: Aircraft] = [:]
     private(set) var localStatus: FeedStatus = .connecting
-    private(set) var adsbfiStatus: FeedStatus = .off
+    /// Status of each internet feed; a feed that was never started counts as off.
+    private(set) var openFeedStatus: [Aircraft.Source: FeedStatus] = [:]
     /// Antenna location from the Pi's receiver.json. Saved, so the map and adsb.fi
     /// keep working while the Pi is unreachable.
     private(set) var reportedLocation: CLLocationCoordinate2D? {
@@ -40,6 +41,10 @@ final class AircraftStore {
     /// The manual location from Settings wins over receiver.json.
     var receiverLocation: CLLocationCoordinate2D {
         settings.manualLocation ?? reportedLocation ?? AppSettings.defaultLocation
+    }
+
+    func status(of source: Aircraft.Source) -> FeedStatus {
+        source == .local ? localStatus : openFeedStatus[source] ?? .off
     }
 
     var positionedAircraft: [Aircraft] { aircraft.values.filter { $0.coordinate != nil } }
@@ -89,21 +94,22 @@ final class AircraftStore {
         }
     }
 
-    func pollADSBfi(url: URL) async {
-        adsbfiStatus = .connecting
+    /// Polls one internet feed (adsb.fi, airplanes.live or adsb.lol) until cancelled.
+    func pollOpenFeed(_ source: Aircraft.Source, url: URL) async {
+        openFeedStatus[source] = .connecting
         while !Task.isCancelled {
             do {
-                merge(try await FeedClient.aircraft(from: url), from: .adsbfi)
-                adsbfiStatus = .live
+                merge(try await FeedClient.aircraft(from: url), from: source)
+                openFeedStatus[source] = .live
             } catch {
                 if Task.isCancelled { break }
-                adsbfiStatus = .failed(error.localizedDescription)
+                openFeedStatus[source] = .failed(error.localizedDescription)
             }
-            try? await Task.sleep(for: Self.adsbfiInterval)
+            try? await Task.sleep(for: Self.openFeedInterval)
         }
         // Layer switched off (or its area changed): drop its aircraft right away.
-        adsbfiStatus = .off
-        aircraft = aircraft.filter { $0.value.source != .adsbfi }
+        openFeedStatus[source] = .off
+        aircraft = aircraft.filter { $0.value.source != source }
     }
 
     private func merge(_ reports: [AircraftReport], from source: Aircraft.Source) {
@@ -111,8 +117,13 @@ final class AircraftStore {
         var updated = aircraft
         for report in reports where (report.seen ?? 0) < Self.maxAge {
             var plane = updated[report.hex] ?? Aircraft(id: report.hex, source: source)
-            if source == .adsbfi, now.timeIntervalSince(plane.lastLocalPosition) < Self.localPriority {
-                continue
+            if source.isOpenFeed {
+                // Our own receiver wins while it has a fresh position.
+                if now.timeIntervalSince(plane.lastLocalPosition) < Self.localPriority { continue }
+                // Several internet feeds overlap: ignore a report older than what we already have,
+                // so the plane and its trail don't jump back and forth between feeds.
+                if plane.coordinate != nil,
+                   now.addingTimeInterval(-(report.seen ?? 0)) <= plane.lastSeen { continue }
             }
             plane.update(with: report, source: source, now: now)
             updated[report.hex] = plane

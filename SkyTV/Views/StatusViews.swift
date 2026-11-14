@@ -4,15 +4,17 @@ import SwiftUI
 struct StatusHUD: View {
     let store: AircraftStore
     let onMapCount: Int
-    let adsbfiEnabled: Bool
+    let settings: AppSettings
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("\(store.aircraft.count) aircraft · \(onMapCount) on map")
                 .font(.headline)
             feedRow("Receiver", store.localStatus)
-            if adsbfiEnabled {
-                feedRow("adsb.fi", store.adsbfiStatus)
+            ForEach(Aircraft.Source.allCases.filter(\.isOpenFeed), id: \.self) { source in
+                if settings.isEnabled(source) {
+                    feedRow(source.title, store.status(of: source))
+                }
             }
             if let warning {
                 Label(warning, systemImage: "exclamationmark.triangle.fill")

@@ -16,6 +16,9 @@ final class AppSettings {
     /// Folder that contains data/aircraft.json and data/receiver.json.
     var receiverURL: String { didSet { save(receiverURL, Key.receiverURL) } }
     var adsbfiEnabled: Bool { didSet { save(adsbfiEnabled, Key.adsbfiEnabled) } }
+    var airplanesLiveEnabled: Bool { didSet { save(airplanesLiveEnabled, Key.airplanesLiveEnabled) } }
+    var adsbLolEnabled: Bool { didSet { save(adsbLolEnabled, Key.adsbLolEnabled) } }
+    /// Radius shared by all internet feeds.
     var adsbfiRadiusNM: Int { didSet { save(adsbfiRadiusNM, Key.adsbfiRadiusNM) } }
     /// Optional manual antenna location; overrides receiver.json when both fields are valid.
     var manualLatitude: String { didSet { save(manualLatitude, Key.manualLatitude) } }
@@ -37,6 +40,8 @@ final class AppSettings {
         let defaults = UserDefaults.standard
         receiverURL = defaults.string(forKey: Key.receiverURL) ?? Self.defaultReceiverURL
         adsbfiEnabled = defaults.object(forKey: Key.adsbfiEnabled) as? Bool ?? true
+        airplanesLiveEnabled = defaults.object(forKey: Key.airplanesLiveEnabled) as? Bool ?? true
+        adsbLolEnabled = defaults.object(forKey: Key.adsbLolEnabled) as? Bool ?? false
         adsbfiRadiusNM = defaults.object(forKey: Key.adsbfiRadiusNM) as? Int ?? 100
         manualLatitude = defaults.string(forKey: Key.manualLatitude) ?? ""
         manualLongitude = defaults.string(forKey: Key.manualLongitude) ?? ""
@@ -63,6 +68,15 @@ final class AppSettings {
         LabelFields(logo: labelLogo, route: labelRoute, callsign: labelCallsign, type: labelType, altitude: labelAltitude, speed: labelSpeed)
     }
 
+    func isEnabled(_ source: Aircraft.Source) -> Bool {
+        switch source {
+        case .local: true
+        case .adsbfi: adsbfiEnabled
+        case .airplanesLive: airplanesLiveEnabled
+        case .adsbLol: adsbLolEnabled
+        }
+    }
+
     var manualLocation: CLLocationCoordinate2D? {
         guard let lat = Self.parse(manualLatitude), let lon = Self.parse(manualLongitude),
               (-90...90).contains(lat), (-180...180).contains(lon) else { return nil }
@@ -80,6 +94,8 @@ final class AppSettings {
     private enum Key {
         static let receiverURL = "receiverURL"
         static let adsbfiEnabled = "adsbfiEnabled"
+        static let airplanesLiveEnabled = "airplanesLiveEnabled"
+        static let adsbLolEnabled = "adsbLolEnabled"
         static let adsbfiRadiusNM = "adsbfiRadiusNM"
         static let manualLatitude = "manualLatitude"
         static let manualLongitude = "manualLongitude"

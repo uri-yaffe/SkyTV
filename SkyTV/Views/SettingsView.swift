@@ -32,12 +32,14 @@ struct SettingsView: View {
                         .keyboardType(.numbersAndPunctuation)
                 }
 
-                SettingsSection("adsb.fi layer", footer: "Adds aircraft from the adsb.fi open data API (non-commercial use) that your receiver doesn't hear.") {
-                    ToggleRow("Show adsb.fi aircraft", isOn: $settings.adsbfiEnabled)
+                SettingsSection("Internet feeds", footer: "Adds aircraft your receiver doesn't hear from free open-data APIs (non-commercial use). Each feed covers different receivers, so enabling more than one shows more aircraft. airplanes.live is unfiltered and includes MLAT-located aircraft.") {
+                    ToggleRow("adsb.fi", isOn: $settings.adsbfiEnabled)
+                    ToggleRow("airplanes.live", isOn: $settings.airplanesLiveEnabled)
+                    ToggleRow("adsb.lol", isOn: $settings.adsbLolEnabled)
                     ChoiceRow("Radius", selection: $settings.adsbfiRadiusNM, options: AppSettings.radiusOptions) { "\($0) nm" }
                 }
 
-                SettingsSection("Map", footer: "Trails are always colored by altitude. Standing still means on the ground at under 5 kt, e.g. parked at the gate. Airborne aircraft are always shown. The status panel shows whether the receiver and adsb.fi are connected. Dark gray map: \(MapStyleOption.darkGrayAttribution).") {
+                SettingsSection("Map", footer: "Trails are always colored by altitude. Standing still means on the ground at under 5 kt, e.g. parked at the gate. Airborne aircraft are always shown. The status panel shows whether the receiver and the internet feeds are connected. Dark gray map: \(MapStyleOption.darkGrayAttribution).") {
                     ChoiceRow("Map style", selection: $settings.mapStyle, options: MapStyleOption.allCases) { $0.title }
                     ChoiceRow("Aircraft color", selection: $settings.aircraftColor, options: AircraftColorOption.allCases) { $0.title }
                     ToggleRow("Hide aircraft standing still", isOn: $settings.hideStationary)
@@ -48,7 +50,7 @@ struct SettingsView: View {
                     ChoiceRow("Dim map", selection: $settings.dimLevel, options: AppSettings.dimLevels) { $0 == 0 ? "Off" : "\($0)%" }
                 }
 
-                SettingsSection("Aircraft label", footer: "Shown next to each aircraft. Routes and airlines come from adsbdb.com, a community database that can be incomplete or out of date. Aircraft type comes from adsb.fi only. The selected aircraft always shows its callsign.") {
+                SettingsSection("Aircraft label", footer: "Shown next to each aircraft. Routes and airlines come from adsbdb.com, a community database that can be incomplete or out of date. Aircraft type comes from the internet feeds only. The selected aircraft always shows its callsign.") {
                     ToggleRow("Airline logo", isOn: $settings.labelLogo)
                     ToggleRow("Route (from – to)", isOn: $settings.labelRoute)
                     ToggleRow("Callsign", isOn: $settings.labelCallsign)

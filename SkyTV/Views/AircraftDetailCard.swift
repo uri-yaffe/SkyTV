@@ -17,7 +17,7 @@ struct AircraftDetailCard: View {
                 Text(plane.displayName)
                     .font(.title2.bold().monospaced())
                 Spacer()
-                Text(plane.source == .local ? "Receiver" : "adsb.fi")
+                Text(plane.source.title)
                     .font(.caption)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 4)

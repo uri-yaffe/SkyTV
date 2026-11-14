@@ -50,7 +50,7 @@ private struct AircraftRow: View {
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
                 .frame(width: 110, alignment: .trailing)
-            if plane.source == .adsbfi {
+            if plane.source.isOpenFeed {
                 Image(systemName: "globe")
             }
         }
