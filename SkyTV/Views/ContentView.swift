@@ -57,7 +57,7 @@ struct ContentView: View {
         }
         .task(id: vesselKey) {
             if vesselKey != nil {
-                await vesselStore.run(apiKey: settings.aisstreamKey, center: store.receiverLocation,
+                await vesselStore.run(apiKey: settings.effectiveAISKey, center: store.receiverLocation,
                                       radiusNM: settings.adsbfiRadiusNM)
             }
         }
@@ -100,7 +100,7 @@ struct ContentView: View {
     private var vesselKey: String? {
         guard settings.vesselsEnabled else { return nil }
         let center = store.receiverLocation
-        return "\(settings.aisstreamKey)|\(center.latitude),\(center.longitude)|\(settings.adsbfiRadiusNM)"
+        return "\(settings.effectiveAISKey)|\(center.latitude),\(center.longitude)|\(settings.adsbfiRadiusNM)"
     }
 
     /// nil when that internet feed is switched off.

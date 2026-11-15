@@ -22,7 +22,23 @@ final class AppSettings {
     var adsbfiRadiusNM: Int { didSet { save(adsbfiRadiusNM, Key.adsbfiRadiusNM) } }
     /// Ships from aisstream.io; needs the free API key below.
     var vesselsEnabled: Bool { didSet { save(vesselsEnabled, Key.vesselsEnabled) } }
+    /// Key typed in Settings. Overrides the one in Secrets.plist when not empty.
     var aisstreamKey: String { didSet { save(aisstreamKey, Key.aisstreamKey) } }
+
+    /// The aisstream.io key from SkyTV/Secrets.plist (not in git), baked in at build time.
+    static let bundledAISKey: String = {
+        guard let url = Bundle.main.url(forResource: "Secrets", withExtension: "plist"),
+              let values = NSDictionary(contentsOf: url) as? [String: Any],
+              let key = values["AISStreamAPIKey"] as? String,
+              !key.hasPrefix("PASTE-") else { return "" }
+        return key.trimmingCharacters(in: .whitespacesAndNewlines)
+    }()
+
+    /// The key actually used: Settings first, then Secrets.plist.
+    var effectiveAISKey: String {
+        let typed = aisstreamKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        return typed.isEmpty ? Self.bundledAISKey : typed
+    }
     /// Optional manual antenna location; overrides receiver.json when both fields are valid.
     var manualLatitude: String { didSet { save(manualLatitude, Key.manualLatitude) } }
     var manualLongitude: String { didSet { save(manualLongitude, Key.manualLongitude) } }

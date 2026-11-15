@@ -6,3 +6,6 @@ DerivedData/
 
 # macOS
 .DS_Store
+
+# Private keys: copy Secrets.example.plist to SkyTV/Secrets.plist
+SkyTV/Secrets.plist

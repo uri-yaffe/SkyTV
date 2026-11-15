@@ -9,7 +9,7 @@ its data is used instead of the internet feeds'; between feeds, the newest repor
 - airplanes.live: `https://api.airplanes.live/v2/point/{lat}/{lon}/{nm}`, polled every 2 s (on by default, non-commercial use, unfiltered, includes MLAT)
 - adsb.lol: `https://api.adsb.lol/v2/point/{lat}/{lon}/{nm}`, polled every 2 s (off by default)
 - ADS-B Exchange (globe.adsbexchange.com) is not used: it has no free API, only a paid one via RapidAPI.
-- Ships (AIS): optional, off by default. Streams from aisstream.io over a WebSocket (`wss://stream.aisstream.io/v0/stream`) for a box around the antenna, using the same radius as the internet feeds. Needs a free API key from aisstream.io, entered in Settings. The service is in beta with no guarantees.
+- Ships (AIS): optional, off by default. Streams from aisstream.io over a WebSocket (`wss://stream.aisstream.io/v0/stream`) for a box around the antenna, using the same radius as the internet feeds. Needs a free API key from aisstream.io: either copy `Secrets.example.plist` to `SkyTV/Secrets.plist` (git-ignored, picked up by the folder-synced group, baked into the app at build time) and paste the key there, or type it in Settings, which overrides the file. The service is in beta with no guarantees.
 - Receiver feed: `http://your-dump1090-host.local/dump1090/data/aircraft.json`, polled every second
 - Antenna location: in order of priority, the location set in Settings, then
   `http://your-dump1090-host.local/dump1090/data/receiver.json` (saved on the Apple TV), then a built-in
