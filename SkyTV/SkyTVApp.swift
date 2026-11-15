@@ -5,6 +5,7 @@ struct SkyTVApp: App {
     // The App struct is created once, so plain constants are enough here.
     private let settings: AppSettings
     private let store: AircraftStore
+    private let vesselStore = VesselStore()
     private let flightInfo = FlightInfoStore()
     @Environment(\.scenePhase) private var scenePhase
 
@@ -18,6 +19,7 @@ struct SkyTVApp: App {
             ContentView()
                 .environment(settings)
                 .environment(store)
+                .environment(vesselStore)
                 .environment(flightInfo)
                 .preferredColorScheme(.dark)
                 .onChange(of: scenePhase, initial: true) { _, phase in

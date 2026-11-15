@@ -13,6 +13,7 @@ struct ContentView: View {
 
     @Environment(AppSettings.self) private var settings
     @Environment(AircraftStore.self) private var store
+    @Environment(VesselStore.self) private var vesselStore
     @Environment(FlightInfoStore.self) private var flightInfo
 
     @State private var camera = CameraState.saved() ?? CameraState()
@@ -29,6 +30,7 @@ struct ContentView: View {
         ZStack {
             AircraftMapView(
                 aircraft: mapAircraft,
+                vessels: mapVessels,
                 receiver: store.receiverLocation,
                 region: camera.region,
                 selectedID: selectedID,
@@ -52,6 +54,12 @@ struct ContentView: View {
         }
         .task(id: settings.receiverURL) {
             await store.pollLocal(baseURL: settings.receiverURL)
+        }
+        .task(id: vesselKey) {
+            if vesselKey != nil {
+                await vesselStore.run(apiKey: settings.aisstreamKey, center: store.receiverLocation,
+                                      radiusNM: settings.adsbfiRadiusNM)
+            }
         }
         .task(id: openFeedURL(.adsbfi)) {
             if let url = openFeedURL(.adsbfi) { await store.pollOpenFeed(.adsbfi, url: url) }
@@ -80,6 +88,19 @@ struct ContentView: View {
     /// Hides aircraft standing still when that setting is on; the selected one always stays.
     private func isShown(_ plane: Aircraft) -> Bool {
         !settings.hideStationary || !plane.isStationary || plane.id == selectedID
+    }
+
+    /// Ships to draw; standing-still ones hide with the same setting as parked aircraft.
+    private var mapVessels: [Vessel] {
+        guard settings.vesselsEnabled else { return [] }
+        return vesselStore.positionedVessels.filter { !settings.hideStationary || !$0.isStationary }
+    }
+
+    /// Changes whenever the ship stream must restart; nil when ships are off.
+    private var vesselKey: String? {
+        guard settings.vesselsEnabled else { return nil }
+        let center = store.receiverLocation
+        return "\(settings.aisstreamKey)|\(center.latitude),\(center.longitude)|\(settings.adsbfiRadiusNM)"
     }
 
     /// nil when that internet feed is switched off.
@@ -168,7 +189,7 @@ struct ContentView: View {
                 menuBar
                 // Hidden unless turned back on in Settings. Feed status is still tracked.
                 if settings.showStatusPanel {
-                    StatusHUD(store: store, onMapCount: mapAircraft.count, settings: settings)
+                    StatusHUD(store: store, vesselStore: vesselStore, onMapCount: mapAircraft.count, settings: settings)
                 }
                 if showList {
                     AircraftListView(aircraft: store.sortedAircraft.filter(isShown), distance: store.distanceNM(to:), onSelect: select)

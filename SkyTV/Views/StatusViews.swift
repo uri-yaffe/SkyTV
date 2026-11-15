@@ -3,6 +3,7 @@ import SwiftUI
 /// Aircraft counts, feed health and setup warnings.
 struct StatusHUD: View {
     let store: AircraftStore
+    let vesselStore: VesselStore
     let onMapCount: Int
     let settings: AppSettings
 
@@ -15,6 +16,9 @@ struct StatusHUD: View {
                 if settings.isEnabled(source) {
                     feedRow(source.title, store.status(of: source))
                 }
+            }
+            if settings.vesselsEnabled {
+                feedRow("Ships (aisstream.io)", vesselStore.status)
             }
             if let warning {
                 Label(warning, systemImage: "exclamationmark.triangle.fill")

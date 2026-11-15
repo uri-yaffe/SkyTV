@@ -20,6 +20,9 @@ final class AppSettings {
     var adsbLolEnabled: Bool { didSet { save(adsbLolEnabled, Key.adsbLolEnabled) } }
     /// Radius shared by all internet feeds.
     var adsbfiRadiusNM: Int { didSet { save(adsbfiRadiusNM, Key.adsbfiRadiusNM) } }
+    /// Ships from aisstream.io; needs the free API key below.
+    var vesselsEnabled: Bool { didSet { save(vesselsEnabled, Key.vesselsEnabled) } }
+    var aisstreamKey: String { didSet { save(aisstreamKey, Key.aisstreamKey) } }
     /// Optional manual antenna location; overrides receiver.json when both fields are valid.
     var manualLatitude: String { didSet { save(manualLatitude, Key.manualLatitude) } }
     var manualLongitude: String { didSet { save(manualLongitude, Key.manualLongitude) } }
@@ -42,6 +45,8 @@ final class AppSettings {
         adsbfiEnabled = defaults.object(forKey: Key.adsbfiEnabled) as? Bool ?? true
         airplanesLiveEnabled = defaults.object(forKey: Key.airplanesLiveEnabled) as? Bool ?? true
         adsbLolEnabled = defaults.object(forKey: Key.adsbLolEnabled) as? Bool ?? false
+        vesselsEnabled = defaults.object(forKey: Key.vesselsEnabled) as? Bool ?? false
+        aisstreamKey = defaults.string(forKey: Key.aisstreamKey) ?? ""
         adsbfiRadiusNM = defaults.object(forKey: Key.adsbfiRadiusNM) as? Int ?? 100
         manualLatitude = defaults.string(forKey: Key.manualLatitude) ?? ""
         manualLongitude = defaults.string(forKey: Key.manualLongitude) ?? ""
@@ -96,6 +101,8 @@ final class AppSettings {
         static let adsbfiEnabled = "adsbfiEnabled"
         static let airplanesLiveEnabled = "airplanesLiveEnabled"
         static let adsbLolEnabled = "adsbLolEnabled"
+        static let vesselsEnabled = "vesselsEnabled"
+        static let aisstreamKey = "aisstreamKey"
         static let adsbfiRadiusNM = "adsbfiRadiusNM"
         static let manualLatitude = "manualLatitude"
         static let manualLongitude = "manualLongitude"

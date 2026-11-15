@@ -39,6 +39,13 @@ struct SettingsView: View {
                     ChoiceRow("Radius", selection: $settings.adsbfiRadiusNM, options: AppSettings.radiusOptions) { "\($0) nm" }
                 }
 
+                SettingsSection("Ships (AIS)", footer: "Shows ships from aisstream.io, a free open service in beta. Register at aisstream.io for a free API key and enter it here. Uses the same radius as the internet feeds. Coverage depends on volunteer receivers near the coast, and nothing is guaranteed.") {
+                    ToggleRow("Show ships", isOn: $settings.vesselsEnabled)
+                    TextField("aisstream.io API key", text: $settings.aisstreamKey)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                }
+
                 SettingsSection("Map", footer: "Trails are always colored by altitude. Standing still means on the ground at under 5 kt, e.g. parked at the gate. Airborne aircraft are always shown. The status panel shows whether the receiver and the internet feeds are connected. Dark gray map: \(MapStyleOption.darkGrayAttribution).") {
                     ChoiceRow("Map style", selection: $settings.mapStyle, options: MapStyleOption.allCases) { $0.title }
                     ChoiceRow("Aircraft color", selection: $settings.aircraftColor, options: AircraftColorOption.allCases) { $0.title }
