@@ -1,11 +1,26 @@
 import CoreLocation
 import Foundation
 
-/// One aircraft as tracked by the app, merged from the local receiver and adsb.fi.
+/// One aircraft as tracked by the app, merged from the local receiver and the open internet feeds.
 struct Aircraft: Identifiable {
-    enum Source {
-        case local   // our own Raspberry Pi
-        case adsbfi  // adsb.fi open data
+    enum Source: CaseIterable {
+        case local          // our own Raspberry Pi
+        case adsbfi         // adsb.fi open data
+        case airplanesLive  // airplanes.live open data
+        case adsbLol        // adsb.lol open data
+
+        /// Name shown in the UI.
+        var title: String {
+            switch self {
+            case .local: "Receiver"
+            case .adsbfi: "adsb.fi"
+            case .airplanesLive: "airplanes.live"
+            case .adsbLol: "adsb.lol"
+            }
+        }
+
+        /// True for the internet feeds that are layered under our own receiver.
+        var isOpenFeed: Bool { self != .local }
     }
 
     /// One past position, with the altitude at that moment (nil on the ground or when unknown).

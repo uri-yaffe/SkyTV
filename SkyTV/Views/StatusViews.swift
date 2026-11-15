@@ -3,16 +3,22 @@ import SwiftUI
 /// Aircraft counts, feed health and setup warnings.
 struct StatusHUD: View {
     let store: AircraftStore
+    let vesselStore: VesselStore
     let onMapCount: Int
-    let adsbfiEnabled: Bool
+    let settings: AppSettings
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("\(store.aircraft.count) aircraft · \(onMapCount) on map")
                 .font(.headline)
             feedRow("Receiver", store.localStatus)
-            if adsbfiEnabled {
-                feedRow("adsb.fi", store.adsbfiStatus)
+            ForEach(Aircraft.Source.allCases.filter(\.isOpenFeed), id: \.self) { source in
+                if settings.isEnabled(source) {
+                    feedRow(source.title, store.status(of: source))
+                }
+            }
+            if settings.vesselsEnabled {
+                feedRow("Ships (aisstream.io)", vesselStore.status)
             }
             if let warning {
                 Label(warning, systemImage: "exclamationmark.triangle.fill")

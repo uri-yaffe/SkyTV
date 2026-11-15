@@ -5,6 +5,7 @@ import SwiftUI
 /// Display only: the remote drives `region` from ContentView.
 struct AircraftMapView: UIViewRepresentable {
     let aircraft: [Aircraft]
+    let vessels: [Vessel]
     let receiver: CLLocationCoordinate2D
     let region: MKCoordinateRegion
     let selectedID: String?
@@ -44,6 +45,7 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
     private var runwaysAdded = false
     private var planes: [String: AircraftAnnotation] = [:]
     private var trails: [String: TrailPolyline] = [:]
+    private var ships: [Int: VesselAnnotation] = [:]
     private var dimOverlay: DimOverlay?
 
     func update(_ map: MKMapView, with view: AircraftMapView) {
@@ -52,6 +54,7 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
         applyRegion(view.region, to: map)
         applyRunways(to: map)
         applyReceiver(view.receiver, to: map)
+        applyVessels(view.vessels, to: map)
         applyAircraft(view, to: map)
     }
 
@@ -184,6 +187,28 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
         }
     }
 
+    private func applyVessels(_ vessels: [Vessel], to map: MKMapView) {
+        let ids = Set(vessels.map(\.id))
+        for (id, annotation) in ships where !ids.contains(id) {
+            map.removeAnnotation(annotation)
+            ships[id] = nil
+        }
+        for vessel in vessels {
+            guard let coordinate = vessel.coordinate else { continue }
+            let rotation = (vessel.rotationDegrees ?? 0) * .pi / 180
+            if let annotation = ships[vessel.id] {
+                annotation.coordinate = coordinate
+                annotation.label = vessel.displayName
+                annotation.rotation = rotation
+                (map.view(for: annotation) as? VesselAnnotationView)?.configure(annotation)
+            } else {
+                let annotation = VesselAnnotation(coordinate: coordinate, label: vessel.displayName, rotation: rotation)
+                ships[vessel.id] = annotation
+                map.addAnnotation(annotation)
+            }
+        }
+    }
+
     private func updateTrail(for plane: Aircraft, on map: MKMapView) {
         let old = trails[plane.id]
         guard plane.trail.count > 1, let end = plane.trail.last?.coordinate else {
@@ -213,6 +238,13 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
                 ?? AircraftAnnotationView(annotation: plane, reuseIdentifier: AircraftAnnotationView.reuseID)
             view.annotation = plane
             view.configure(plane.marker)
+            return view
+        case let ship as VesselAnnotation:
+            let view = mapView.dequeueReusableAnnotationView(withIdentifier: VesselAnnotationView.reuseID)
+                as? VesselAnnotationView
+                ?? VesselAnnotationView(annotation: ship, reuseIdentifier: VesselAnnotationView.reuseID)
+            view.annotation = ship
+            view.configure(ship)
             return view
         case let ring as RingLabelAnnotation:
             return RingLabelView(annotation: ring, text: ring.text)

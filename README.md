@@ -1,10 +1,15 @@
 # SkyTV
 
-Live aircraft on a full-screen map on Apple TV. Data comes from the adsb.fi open API
-(on by default) and the dump1090-mutability receiver on the Raspberry Pi. While the Pi has
-a fresh position for an aircraft, its data is used instead of adsb.fi's.
+Live aircraft on a full-screen map on Apple TV. Data comes from the dump1090-mutability
+receiver on the Raspberry Pi and from free internet feeds (adsb.fi, airplanes.live and
+adsb.lol, each switchable in Settings). While the Pi has a fresh position for an aircraft,
+its data is used instead of the internet feeds'; between feeds, the newest report wins.
 
 - adsb.fi: `https://opendata.adsb.fi/api/v2/lat/{lat}/lon/{lon}/dist/{nm}`, polled every 2 s (their limit is 1 request/s, non-commercial use). It can be turned off in Settings.
+- airplanes.live: `https://api.airplanes.live/v2/point/{lat}/{lon}/{nm}`, polled every 2 s (on by default, non-commercial use, unfiltered, includes MLAT)
+- adsb.lol: `https://api.adsb.lol/v2/point/{lat}/{lon}/{nm}`, polled every 2 s (off by default)
+- ADS-B Exchange (globe.adsbexchange.com) is not used: it has no free API, only a paid one via RapidAPI.
+- Ships (AIS): optional, off by default. Streams from aisstream.io over a WebSocket (`wss://stream.aisstream.io/v0/stream`) for a box around the antenna, using the same radius as the internet feeds. Needs a free API key from aisstream.io: either copy `Secrets.example.plist` to `SkyTV/Secrets.plist` (git-ignored, picked up by the folder-synced group, baked into the app at build time) and paste the key there, or type it in Settings, which overrides the file. The service is in beta with no guarantees.
 - Receiver feed: `http://your-dump1090-host.local/dump1090/data/aircraft.json`, polled every second
 - Antenna location: in order of priority, the location set in Settings, then
   `http://your-dump1090-host.local/dump1090/data/receiver.json` (saved on the Apple TV), then a built-in
@@ -23,6 +28,7 @@ SkyTV/
     AppSettings.swift         Preferences (UserDefaults)
   Services/
     FeedModels.swift          JSON decoding for dump1090 and adsb.fi (readsb) formats
+    VesselStore.swift         aisstream.io WebSocket, ships
     FeedClient.swift          URLs + HTTP fetching
     AircraftStore.swift       Polling loops, merging, pruning
   Views/

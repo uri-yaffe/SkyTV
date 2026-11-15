@@ -13,6 +13,7 @@ struct ContentView: View {
 
     @Environment(AppSettings.self) private var settings
     @Environment(AircraftStore.self) private var store
+    @Environment(VesselStore.self) private var vesselStore
     @Environment(FlightInfoStore.self) private var flightInfo
 
     @State private var camera = CameraState.saved() ?? CameraState()
@@ -29,6 +30,7 @@ struct ContentView: View {
         ZStack {
             AircraftMapView(
                 aircraft: mapAircraft,
+                vessels: mapVessels,
                 receiver: store.receiverLocation,
                 region: camera.region,
                 selectedID: selectedID,
@@ -53,8 +55,20 @@ struct ContentView: View {
         .task(id: settings.receiverURL) {
             await store.pollLocal(baseURL: settings.receiverURL)
         }
-        .task(id: adsbfiURL) {
-            if let adsbfiURL { await store.pollADSBfi(url: adsbfiURL) }
+        .task(id: vesselKey) {
+            if vesselKey != nil {
+                await vesselStore.run(apiKey: settings.effectiveAISKey, center: store.receiverLocation,
+                                      radiusNM: settings.adsbfiRadiusNM)
+            }
+        }
+        .task(id: openFeedURL(.adsbfi)) {
+            if let url = openFeedURL(.adsbfi) { await store.pollOpenFeed(.adsbfi, url: url) }
+        }
+        .task(id: openFeedURL(.airplanesLive)) {
+            if let url = openFeedURL(.airplanesLive) { await store.pollOpenFeed(.airplanesLive, url: url) }
+        }
+        .task(id: openFeedURL(.adsbLol)) {
+            if let url = openFeedURL(.adsbLol) { await store.pollOpenFeed(.adsbLol, url: url) }
         }
         // Opens where the last session left off; a new receiver location re-centers.
         .onChange(of: receiverKey) { recenter() }
@@ -76,10 +90,23 @@ struct ContentView: View {
         !settings.hideStationary || !plane.isStationary || plane.id == selectedID
     }
 
-    /// nil when the adsb.fi layer is off.
-    private var adsbfiURL: URL? {
-        guard settings.adsbfiEnabled else { return nil }
-        return FeedClient.adsbfiURL(center: store.receiverLocation, radiusNM: settings.adsbfiRadiusNM)
+    /// Ships to draw; standing-still ones hide with the same setting as parked aircraft.
+    private var mapVessels: [Vessel] {
+        guard settings.vesselsEnabled else { return [] }
+        return vesselStore.positionedVessels.filter { !settings.hideStationary || !$0.isStationary }
+    }
+
+    /// Changes whenever the ship stream must restart; nil when ships are off.
+    private var vesselKey: String? {
+        guard settings.vesselsEnabled else { return nil }
+        let center = store.receiverLocation
+        return "\(settings.effectiveAISKey)|\(center.latitude),\(center.longitude)|\(settings.adsbfiRadiusNM)"
+    }
+
+    /// nil when that internet feed is switched off.
+    private func openFeedURL(_ source: Aircraft.Source) -> URL? {
+        guard settings.isEnabled(source) else { return nil }
+        return FeedClient.openFeedURL(source, center: store.receiverLocation, radiusNM: settings.adsbfiRadiusNM)
     }
 
     /// Changes whenever the receiver location does, so the map re-centers.
@@ -162,7 +189,7 @@ struct ContentView: View {
                 menuBar
                 // Hidden unless turned back on in Settings. Feed status is still tracked.
                 if settings.showStatusPanel {
-                    StatusHUD(store: store, onMapCount: mapAircraft.count, adsbfiEnabled: settings.adsbfiEnabled)
+                    StatusHUD(store: store, vesselStore: vesselStore, onMapCount: mapAircraft.count, settings: settings)
                 }
                 if showList {
                     AircraftListView(aircraft: store.sortedAircraft.filter(isShown), distance: store.distanceNM(to:), onSelect: select)

@@ -21,6 +21,19 @@ final class AircraftAnnotation: NSObject, MKAnnotation {
     }
 }
 
+/// A ship on the map.
+final class VesselAnnotation: NSObject, MKAnnotation {
+    @objc dynamic var coordinate: CLLocationCoordinate2D
+    var label: String
+    var rotation: Double        // radians
+
+    init(coordinate: CLLocationCoordinate2D, label: String, rotation: Double) {
+        self.coordinate = coordinate
+        self.label = label
+        self.rotation = rotation
+    }
+}
+
 final class RingLabelAnnotation: NSObject, MKAnnotation {
     let coordinate: CLLocationCoordinate2D
     let text: String
@@ -249,6 +262,68 @@ final class AircraftAnnotationView: MKAnnotationView {
         label.frame = CGRect(x: (bounds.width - size.width) / 2, y: top,
                              width: size.width, height: size.height)
         zPriority = marker.isSelected ? .max : .defaultUnselected
+    }
+}
+
+/// A ship: a cyan hull pointing along its heading, with its name underneath.
+/// Aircraft are yellow-ish and ships cyan, so the two never look alike.
+final class VesselAnnotationView: MKAnnotationView {
+    static let reuseID = "vessel"
+    private static let size: CGFloat = 44
+    private static let color = UIColor(red: 0.2, green: 0.85, blue: 1, alpha: 1)
+
+    private static let hull: UIImage = {
+        let size = CGSize(width: 18, height: 30)
+        return UIGraphicsImageRenderer(size: size).image { context in
+            let path = UIBezierPath()
+            path.move(to: CGPoint(x: size.width / 2, y: 0))                  // bow
+            path.addLine(to: CGPoint(x: size.width, y: size.height * 0.35))
+            path.addLine(to: CGPoint(x: size.width * 0.85, y: size.height))
+            path.addLine(to: CGPoint(x: size.width * 0.15, y: size.height))
+            path.addLine(to: CGPoint(x: 0, y: size.height * 0.35))
+            path.close()
+            UIColor.white.setFill()
+            path.fill()
+        }.withRenderingMode(.alwaysTemplate)
+    }()
+
+    private let icon = UIImageView()
+    private let label = PaddedLabel()
+
+    override init(annotation: MKAnnotation?, reuseIdentifier: String?) {
+        super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
+        frame = CGRect(x: 0, y: 0, width: Self.size, height: Self.size)
+        icon.frame = bounds
+        icon.contentMode = .center
+        icon.image = Self.hull
+        icon.tintColor = Self.color
+        icon.layer.shadowColor = UIColor.black.cgColor
+        icon.layer.shadowOpacity = 1
+        icon.layer.shadowRadius = 2
+        icon.layer.shadowOffset = .zero
+
+        label.font = .monospacedSystemFont(ofSize: 16, weight: .bold)
+        label.textColor = Self.color
+        label.textAlignment = .center
+        label.layer.shadowColor = UIColor.black.cgColor
+        label.layer.shadowOpacity = 1
+        label.layer.shadowRadius = 2.5
+        label.layer.shadowOffset = .zero
+
+        [icon, label].forEach(addSubview)
+        zPriority = .min    // ships never cover aircraft
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not used")
+    }
+
+    func configure(_ vessel: VesselAnnotation) {
+        icon.transform = CGAffineTransform(rotationAngle: vessel.rotation)
+        label.text = vessel.label
+        let size = label.intrinsicContentSize
+        label.frame = CGRect(x: (bounds.width - size.width) / 2, y: bounds.height - 4,
+                             width: size.width, height: size.height)
     }
 }
 

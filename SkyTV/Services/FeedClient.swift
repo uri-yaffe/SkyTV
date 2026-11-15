@@ -1,7 +1,7 @@
 import CoreLocation
 import Foundation
 
-/// Fetches JSON from the local dump1090 receiver and from adsb.fi.
+/// Fetches JSON from the local dump1090 receiver and from the open readsb-style APIs.
 enum FeedClient {
     static func aircraftURL(base: String) -> URL? { url(base, "data/aircraft.json") }
 
@@ -12,6 +12,29 @@ enum FeedClient {
     static func adsbfiURL(center: CLLocationCoordinate2D, radiusNM: Int) -> URL? {
         URL(string: String(format: "https://opendata.adsb.fi/api/v2/lat/%.4f/lon/%.4f/dist/%d",
                            center.latitude, center.longitude, radiusNM))
+    }
+
+    /// airplanes.live open data (readsb format, unfiltered, includes MLAT). Max radius 250 nm,
+    /// non-commercial use, at most 1 request per second.
+    static func airplanesLiveURL(center: CLLocationCoordinate2D, radiusNM: Int) -> URL? {
+        URL(string: String(format: "https://api.airplanes.live/v2/point/%.4f/%.4f/%d",
+                           center.latitude, center.longitude, radiusNM))
+    }
+
+    /// adsb.lol open data (readsb format, ODbL licence). Max radius 250 nm.
+    static func adsbLolURL(center: CLLocationCoordinate2D, radiusNM: Int) -> URL? {
+        URL(string: String(format: "https://api.adsb.lol/v2/point/%.4f/%.4f/%d",
+                           center.latitude, center.longitude, radiusNM))
+    }
+
+    /// URL of an internet feed; nil for the local receiver.
+    static func openFeedURL(_ source: Aircraft.Source, center: CLLocationCoordinate2D, radiusNM: Int) -> URL? {
+        switch source {
+        case .local: nil
+        case .adsbfi: adsbfiURL(center: center, radiusNM: radiusNM)
+        case .airplanesLive: airplanesLiveURL(center: center, radiusNM: radiusNM)
+        case .adsbLol: adsbLolURL(center: center, radiusNM: radiusNM)
+        }
     }
 
     static func aircraft(from url: URL) async throws -> [AircraftReport] {
