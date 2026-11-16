@@ -90,10 +90,10 @@ struct ContentView: View {
         !settings.hideStationary || !plane.isStationary || plane.id == selectedID
     }
 
-    /// Ships to draw; standing-still ones hide with the same setting as parked aircraft.
+    /// Ships to draw: all of them. Unlike aircraft, ships are often at anchor or moored.
     private var mapVessels: [Vessel] {
         guard settings.vesselsEnabled else { return [] }
-        return vesselStore.positionedVessels.filter { !settings.hideStationary || !$0.isStationary }
+        return vesselStore.positionedVessels
     }
 
     /// Changes whenever the ship stream must restart; nil when ships are off.

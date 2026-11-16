@@ -24,11 +24,13 @@ final class AircraftAnnotation: NSObject, MKAnnotation {
 /// A ship on the map.
 final class VesselAnnotation: NSObject, MKAnnotation {
     @objc dynamic var coordinate: CLLocationCoordinate2D
-    var label: String
+    var shape: VesselShape
+    var label: String?          // nil: icon only
     var rotation: Double        // radians
 
-    init(coordinate: CLLocationCoordinate2D, label: String, rotation: Double) {
+    init(coordinate: CLLocationCoordinate2D, shape: VesselShape, label: String?, rotation: Double) {
         self.coordinate = coordinate
+        self.shape = shape
         self.label = label
         self.rotation = rotation
     }
@@ -265,27 +267,33 @@ final class AircraftAnnotationView: MKAnnotationView {
     }
 }
 
-/// A ship: a cyan hull pointing along its heading, with its name underneath.
-/// Aircraft are yellow-ish and ships cyan, so the two never look alike.
+/// Ship hulls as template images (tinted when shown), drawn once per shape.
+@MainActor
+enum VesselIcons {
+    private static var cache: [VesselShape: UIImage] = [:]
+
+    static func image(for shape: VesselShape) -> UIImage {
+        if let image = cache[shape] { return image }
+        let size = 34 * shape.scale
+        let image = UIGraphicsImageRenderer(size: CGSize(width: size, height: size)).image { context in
+            let cg = context.cgContext
+            cg.scaleBy(x: size, y: size)
+            for part in shape.parts {
+                cg.addPath(part)
+                cg.fillPath()
+            }
+        }.withRenderingMode(.alwaysTemplate)
+        cache[shape] = image
+        return image
+    }
+}
+
+/// A ship: a cyan silhouette pointing along its heading; moving ships also show their name.
+/// Aircraft are yellow and ships cyan, so the two never look alike.
 final class VesselAnnotationView: MKAnnotationView {
     static let reuseID = "vessel"
-    private static let size: CGFloat = 44
+    private static let size: CGFloat = 60
     private static let color = UIColor(red: 0.2, green: 0.85, blue: 1, alpha: 1)
-
-    private static let hull: UIImage = {
-        let size = CGSize(width: 18, height: 30)
-        return UIGraphicsImageRenderer(size: size).image { context in
-            let path = UIBezierPath()
-            path.move(to: CGPoint(x: size.width / 2, y: 0))                  // bow
-            path.addLine(to: CGPoint(x: size.width, y: size.height * 0.35))
-            path.addLine(to: CGPoint(x: size.width * 0.85, y: size.height))
-            path.addLine(to: CGPoint(x: size.width * 0.15, y: size.height))
-            path.addLine(to: CGPoint(x: 0, y: size.height * 0.35))
-            path.close()
-            UIColor.white.setFill()
-            path.fill()
-        }.withRenderingMode(.alwaysTemplate)
-    }()
 
     private let icon = UIImageView()
     private let label = PaddedLabel()
@@ -295,14 +303,13 @@ final class VesselAnnotationView: MKAnnotationView {
         frame = CGRect(x: 0, y: 0, width: Self.size, height: Self.size)
         icon.frame = bounds
         icon.contentMode = .center
-        icon.image = Self.hull
         icon.tintColor = Self.color
         icon.layer.shadowColor = UIColor.black.cgColor
         icon.layer.shadowOpacity = 1
         icon.layer.shadowRadius = 2
         icon.layer.shadowOffset = .zero
 
-        label.font = .monospacedSystemFont(ofSize: 16, weight: .bold)
+        label.font = .monospacedSystemFont(ofSize: 18, weight: .bold)
         label.textColor = Self.color
         label.textAlignment = .center
         label.layer.shadowColor = UIColor.black.cgColor
@@ -319,10 +326,12 @@ final class VesselAnnotationView: MKAnnotationView {
     }
 
     func configure(_ vessel: VesselAnnotation) {
+        icon.image = VesselIcons.image(for: vessel.shape)
         icon.transform = CGAffineTransform(rotationAngle: vessel.rotation)
         label.text = vessel.label
+        label.isHidden = vessel.label == nil
         let size = label.intrinsicContentSize
-        label.frame = CGRect(x: (bounds.width - size.width) / 2, y: bounds.height - 4,
+        label.frame = CGRect(x: (bounds.width - size.width) / 2, y: bounds.height - 6,
                              width: size.width, height: size.height)
     }
 }

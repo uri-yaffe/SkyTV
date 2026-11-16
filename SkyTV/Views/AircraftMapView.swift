@@ -198,11 +198,12 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
             let rotation = (vessel.rotationDegrees ?? 0) * .pi / 180
             if let annotation = ships[vessel.id] {
                 annotation.coordinate = coordinate
-                annotation.label = vessel.displayName
+                annotation.shape = vessel.shape
+                annotation.label = vessel.mapLabel
                 annotation.rotation = rotation
                 (map.view(for: annotation) as? VesselAnnotationView)?.configure(annotation)
             } else {
-                let annotation = VesselAnnotation(coordinate: coordinate, label: vessel.displayName, rotation: rotation)
+                let annotation = VesselAnnotation(coordinate: coordinate, shape: vessel.shape, label: vessel.mapLabel, rotation: rotation)
                 ships[vessel.id] = annotation
                 map.addAnnotation(annotation)
             }

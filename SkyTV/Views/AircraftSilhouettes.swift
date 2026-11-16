@@ -64,7 +64,7 @@ private func sweptJet(body: CGFloat, span: CGFloat, engines: [CGFloat], engineWi
 }
 
 /// A closed outline from its right half (x offset from the center line, y down from the top), mirrored to the left.
-private func mirrored(_ half: [(CGFloat, CGFloat)]) -> CGPath {
+func mirrored(_ half: [(CGFloat, CGFloat)]) -> CGPath {
     let path = CGMutablePath()
     path.addLines(between: half.map { CGPoint(x: 0.5 + $0.0, y: $0.1) }
         + half.reversed().map { CGPoint(x: 0.5 - $0.0, y: $0.1) })
@@ -77,7 +77,7 @@ private func pair(dx: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) -> [
     [0.5 + dx, 0.5 - dx].map { capsule(x: $0 - width / 2, y: y, width: width, height: height) }
 }
 
-private func capsule(x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) -> CGPath {
+func capsule(x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) -> CGPath {
     let radius = min(width, height) / 2
     return CGPath(roundedRect: CGRect(x: x, y: y, width: width, height: height),
                   cornerWidth: radius, cornerHeight: radius, transform: nil)
