@@ -37,6 +37,18 @@ enum FeedClient {
         }
     }
 
+    /// Open Waters AIS: current ships in a box, merged from aisstream.io, AISHub and volunteer
+    /// receivers. Free for personal use without a key; at most 120 requests a minute.
+    static func openWatersURL(center: CLLocationCoordinate2D, radiusNM: Int) -> URL? {
+        let box = center.boundingBox(radiusNM: radiusNM)
+        return URL(string: String(format: "https://ais.openwaters.io/v1/vessels?bbox=%.3f,%.3f,%.3f,%.3f&max_age=15m",
+                                  box.minLat, box.minLon, box.maxLat, box.maxLon))
+    }
+
+    static func openWatersShips(from url: URL) async throws -> [OpenWatersShip] {
+        try await get(OpenWatersResponse.self, from: url).features.compactMap(\.ship)
+    }
+
     static func aircraft(from url: URL) async throws -> [AircraftReport] {
         try await get(AircraftFeed.self, from: url).aircraft
     }

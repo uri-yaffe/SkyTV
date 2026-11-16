@@ -10,7 +10,7 @@ enum VesselShape: CaseIterable {
         case 70...79: self = .cargo
         case 80...89: self = .tanker
         case 60...69: self = .passenger
-        case 35: self = .military
+        case 35, 55: self = .military               // military, law enforcement
         case 36: self = .sailing
         case 30...34, 37, 40...59: self = .small    // fishing, towing, pleasure, high-speed, tug, pilot, SAR
         default: self = .other
@@ -18,7 +18,28 @@ enum VesselShape: CaseIterable {
     }
 }
 
-/// One ship, from AIS messages relayed by aisstream.io.
+enum VesselSource {
+    case aisstream, openWaters
+}
+
+/// The three colors ships are drawn in.
+enum VesselCategory {
+    case commercial     // cargo and tankers
+    case military       // military, police and other law enforcement
+    case civilian       // passenger ships and everything else: sailing, pleasure, tugs, fishing
+
+    /// From the AIS ship type code. A ship whose type hasn't arrived yet counts as commercial,
+    /// the most common kind, so it doesn't flash a different color for a moment.
+    init(aisType: Int?) {
+        switch aisType ?? 0 {
+        case 35, 55: self = .military
+        case 0, 70...89: self = .commercial     // 0: type not received yet
+        default: self = .civilian
+        }
+    }
+}
+
+/// One ship, merged from aisstream.io and Open Waters.
 struct Vessel: Identifiable {
     let id: Int                 // MMSI
     var name: String?
@@ -28,6 +49,8 @@ struct Vessel: Identifiable {
     var heading: Double?        // degrees true
     var shipType: Int?          // AIS ship type code
     var lastSeen = Date.distantPast
+    var positionTime = Date.distantPast     // when the stored position was reported
+    var source: VesselSource?               // where the stored position came from
 
     var displayName: String { name ?? "MMSI \(id)" }
 
@@ -36,6 +59,8 @@ struct Vessel: Identifiable {
 
     /// At anchor or moored: barely moving.
     var isStationary: Bool { (speed ?? 0) < 0.5 }
+
+    var category: VesselCategory { VesselCategory(aisType: shipType) }
 
     var shape: VesselShape { VesselShape(aisType: shipType) }
 
@@ -97,4 +122,74 @@ struct AISMessage: Decodable {
             case name = "Name", type = "Type"
         }
     }
+}
+
+/// Open Waters /v1/vessels: GeoJSON, one feature per ship. Every field is optional and decoded
+/// leniently, so one odd value never drops the whole response.
+struct OpenWatersResponse: Decodable {
+    let features: [Feature]
+
+    struct Feature: Decodable {
+        struct Geometry: Decodable {
+            let coordinates: [Double]       // [longitude, latitude]
+        }
+
+        struct Properties: Decodable {
+            let mmsi: Int?
+            let name: String?
+            let type: Int?
+            let sog: Double?
+            let cog: Double?
+            let heading: Double?
+            let seen: String?
+
+            private enum CodingKeys: String, CodingKey {
+                case mmsi, name, type, sog, cog, heading, seen
+            }
+
+            init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                mmsi = try? c.decodeIfPresent(Int.self, forKey: .mmsi)
+                name = try? c.decodeIfPresent(String.self, forKey: .name)
+                type = try? c.decodeIfPresent(Int.self, forKey: .type)
+                sog = try? c.decodeIfPresent(Double.self, forKey: .sog)
+                cog = try? c.decodeIfPresent(Double.self, forKey: .cog)
+                heading = try? c.decodeIfPresent(Double.self, forKey: .heading)
+                seen = try? c.decodeIfPresent(String.self, forKey: .seen)
+            }
+        }
+
+        let geometry: Geometry?
+        let properties: Properties
+
+        private static let timestamps = ISO8601DateFormatter()
+
+        var ship: OpenWatersShip? {
+            guard let mmsi = properties.mmsi,
+                  let coordinates = geometry?.coordinates, coordinates.count >= 2,
+                  (-90...90).contains(coordinates[1]), (-180...180).contains(coordinates[0]),
+                  let seen = properties.seen.flatMap(Self.timestamps.date(from:)) else { return nil }
+            let name = properties.name?.trimmingCharacters(in: .whitespaces)
+            return OpenWatersShip(
+                mmsi: mmsi,
+                name: name?.isEmpty == false ? name : nil,
+                shipType: properties.type,
+                coordinate: CLLocationCoordinate2D(latitude: coordinates[1], longitude: coordinates[0]),
+                speed: properties.sog.flatMap { $0 < 102.3 ? $0 : nil },
+                course: properties.cog.flatMap { $0 < 360 ? $0 : nil },
+                heading: properties.heading.flatMap { $0 < 360 ? $0 : nil },
+                seen: seen)
+        }
+    }
+}
+
+struct OpenWatersShip {
+    let mmsi: Int
+    let name: String?
+    let shipType: Int?
+    let coordinate: CLLocationCoordinate2D
+    let speed: Double?
+    let course: Double?
+    let heading: Double?
+    let seen: Date
 }

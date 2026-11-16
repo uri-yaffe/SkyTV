@@ -18,7 +18,12 @@ struct StatusHUD: View {
                 }
             }
             if settings.vesselsEnabled {
-                feedRow("Ships (aisstream.io)", vesselStore.status)
+                if settings.openWatersEnabled {
+                    feedRow("Ships (Open Waters)", vesselStore.openWatersStatus)
+                }
+                if !settings.effectiveAISKey.isEmpty {
+                    feedRow("Ships (aisstream.io)", vesselStore.status)
+                }
             }
             if let warning {
                 Label(warning, systemImage: "exclamationmark.triangle.fill")

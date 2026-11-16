@@ -39,8 +39,9 @@ struct SettingsView: View {
                     ChoiceRow("Radius", selection: $settings.adsbfiRadiusNM, options: AppSettings.radiusOptions) { "\($0) nm" }
                 }
 
-                SettingsSection("Ships (AIS)", footer: "Shows ships from aisstream.io, a free open service in beta. Register at aisstream.io for a free API key and enter it here, or put it in Secrets.plist before building (see the README). A key typed here wins. Uses the same radius as the internet feeds. Coverage depends on volunteer receivers near the coast, and nothing is guaranteed.") {
+                SettingsSection("Ships (AIS)", footer: "Two free open sources, merged with the newest position winning. Open Waters needs no key and also relays aisstream.io and AISHub (credit: Open Waters AIS, openwaters.io; AISHub, aishub.net). aisstream.io needs its own free API key from aisstream.io: put it in Secrets.plist before building (see the README) or type it here, where it wins. Both use the same radius as the internet feeds. Coverage depends on volunteer receivers near the coast, and nothing is guaranteed.") {
                     ToggleRow("Show ships", isOn: $settings.vesselsEnabled)
+                    ToggleRow("Open Waters (no key needed)", isOn: $settings.openWatersEnabled)
                     TextField(AppSettings.bundledAISKey.isEmpty ? "aisstream.io API key" : "Using the key from Secrets.plist", text: $settings.aisstreamKey)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()

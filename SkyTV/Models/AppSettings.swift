@@ -22,6 +22,8 @@ final class AppSettings {
     var adsbfiRadiusNM: Int { didSet { save(adsbfiRadiusNM, Key.adsbfiRadiusNM) } }
     /// Ships from aisstream.io; needs the free API key below.
     var vesselsEnabled: Bool { didSet { save(vesselsEnabled, Key.vesselsEnabled) } }
+    /// Open Waters AIS: ships from aisstream.io, AISHub and volunteers, no key needed.
+    var openWatersEnabled: Bool { didSet { save(openWatersEnabled, Key.openWatersEnabled) } }
     /// Key typed in Settings. Overrides the one in Secrets.plist when not empty.
     var aisstreamKey: String { didSet { save(aisstreamKey, Key.aisstreamKey) } }
 
@@ -62,6 +64,7 @@ final class AppSettings {
         airplanesLiveEnabled = defaults.object(forKey: Key.airplanesLiveEnabled) as? Bool ?? true
         adsbLolEnabled = defaults.object(forKey: Key.adsbLolEnabled) as? Bool ?? false
         vesselsEnabled = defaults.object(forKey: Key.vesselsEnabled) as? Bool ?? false
+        openWatersEnabled = defaults.object(forKey: Key.openWatersEnabled) as? Bool ?? true
         aisstreamKey = defaults.string(forKey: Key.aisstreamKey) ?? ""
         adsbfiRadiusNM = defaults.object(forKey: Key.adsbfiRadiusNM) as? Int ?? 100
         manualLatitude = defaults.string(forKey: Key.manualLatitude) ?? ""
@@ -119,6 +122,7 @@ final class AppSettings {
         static let adsbLolEnabled = "adsbLolEnabled"
         static let vesselsEnabled = "vesselsEnabled"
         static let aisstreamKey = "aisstreamKey"
+        static let openWatersEnabled = "openWatersEnabled"
         static let adsbfiRadiusNM = "adsbfiRadiusNM"
         static let manualLatitude = "manualLatitude"
         static let manualLongitude = "manualLongitude"

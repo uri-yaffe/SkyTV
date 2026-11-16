@@ -25,12 +25,14 @@ final class AircraftAnnotation: NSObject, MKAnnotation {
 final class VesselAnnotation: NSObject, MKAnnotation {
     @objc dynamic var coordinate: CLLocationCoordinate2D
     var shape: VesselShape
+    var category: VesselCategory
     var label: String?          // nil: icon only
     var rotation: Double        // radians
 
-    init(coordinate: CLLocationCoordinate2D, shape: VesselShape, label: String?, rotation: Double) {
+    init(coordinate: CLLocationCoordinate2D, shape: VesselShape, category: VesselCategory, label: String?, rotation: Double) {
         self.coordinate = coordinate
         self.shape = shape
+        self.category = category
         self.label = label
         self.rotation = rotation
     }
@@ -288,12 +290,19 @@ enum VesselIcons {
     }
 }
 
-/// A ship: a cyan silhouette pointing along its heading; moving ships also show their name.
-/// Aircraft are yellow and ships cyan, so the two never look alike.
+/// A ship: a silhouette pointing along its heading, colored by category; moving ships also show their name.
 final class VesselAnnotationView: MKAnnotationView {
     static let reuseID = "vessel"
     private static let size: CGFloat = 60
-    private static let color = UIColor(red: 0.2, green: 0.85, blue: 1, alpha: 1)
+    /// Cyan: cargo and tankers. Red: military and law enforcement. Magenta: passenger and civilian.
+    /// None resembles the yellow aircraft or the sea and desert underneath.
+    private static func color(_ category: VesselCategory) -> UIColor {
+        switch category {
+        case .commercial: UIColor(red: 0.2, green: 0.85, blue: 1, alpha: 1)
+        case .military: UIColor(red: 1, green: 0.2, blue: 0.2, alpha: 1)
+        case .civilian: UIColor(red: 1, green: 0.3, blue: 0.85, alpha: 1)
+        }
+    }
 
     private let icon = UIImageView()
     private let label = PaddedLabel()
@@ -303,14 +312,12 @@ final class VesselAnnotationView: MKAnnotationView {
         frame = CGRect(x: 0, y: 0, width: Self.size, height: Self.size)
         icon.frame = bounds
         icon.contentMode = .center
-        icon.tintColor = Self.color
         icon.layer.shadowColor = UIColor.black.cgColor
         icon.layer.shadowOpacity = 1
         icon.layer.shadowRadius = 2
         icon.layer.shadowOffset = .zero
 
         label.font = .monospacedSystemFont(ofSize: 18, weight: .bold)
-        label.textColor = Self.color
         label.textAlignment = .center
         label.layer.shadowColor = UIColor.black.cgColor
         label.layer.shadowOpacity = 1
@@ -326,6 +333,9 @@ final class VesselAnnotationView: MKAnnotationView {
     }
 
     func configure(_ vessel: VesselAnnotation) {
+        let color = Self.color(vessel.category)
+        icon.tintColor = color
+        label.textColor = color
         icon.image = VesselIcons.image(for: vessel.shape)
         icon.transform = CGAffineTransform(rotationAngle: vessel.rotation)
         label.text = vessel.label

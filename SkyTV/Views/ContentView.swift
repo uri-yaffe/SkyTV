@@ -55,6 +55,12 @@ struct ContentView: View {
         .task(id: settings.receiverURL) {
             await store.pollLocal(baseURL: settings.receiverURL)
         }
+        .task(id: openWatersKey) {
+            if let url = FeedClient.openWatersURL(center: store.receiverLocation, radiusNM: settings.adsbfiRadiusNM),
+               openWatersKey != nil {
+                await vesselStore.runOpenWaters(url: url)
+            }
+        }
         .task(id: vesselKey) {
             if vesselKey != nil {
                 await vesselStore.run(apiKey: settings.effectiveAISKey, center: store.receiverLocation,
@@ -90,15 +96,22 @@ struct ContentView: View {
         !settings.hideStationary || !plane.isStationary || plane.id == selectedID
     }
 
-    /// Ships to draw: all of them. Unlike aircraft, ships are often at anchor or moored.
+    /// Ships to draw: all of them, from both sources. Unlike aircraft, ships are often at anchor or moored.
     private var mapVessels: [Vessel] {
         guard settings.vesselsEnabled else { return [] }
         return vesselStore.positionedVessels
     }
 
-    /// Changes whenever the ship stream must restart; nil when ships are off.
+    /// Changes whenever Open Waters must restart; nil when it is off.
+    private var openWatersKey: String? {
+        guard settings.vesselsEnabled, settings.openWatersEnabled else { return nil }
+        let center = store.receiverLocation
+        return "\(center.latitude),\(center.longitude)|\(settings.adsbfiRadiusNM)"
+    }
+
+    /// Changes whenever the aisstream.io stream must restart; nil when it is off or has no key.
     private var vesselKey: String? {
-        guard settings.vesselsEnabled else { return nil }
+        guard settings.vesselsEnabled, !settings.effectiveAISKey.isEmpty else { return nil }
         let center = store.receiverLocation
         return "\(settings.effectiveAISKey)|\(center.latitude),\(center.longitude)|\(settings.adsbfiRadiusNM)"
     }
