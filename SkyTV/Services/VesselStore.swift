@@ -103,7 +103,7 @@ final class VesselStore {
             if let position = body.positionReport ?? body.classBReport {
                 if let lat = position.latitude, let lon = position.longitude,
                    (-90...90).contains(lat), (-180...180).contains(lon) {
-                    vessel.coordinate = CLLocationCoordinate2D(latitude: lat, longitude: lon)
+                    vessel.setPosition(CLLocationCoordinate2D(latitude: lat, longitude: lon))
                     vessel.positionTime = now
                     vessel.source = .aisstream
                 }
@@ -144,7 +144,7 @@ final class VesselStore {
             vessel.shipType = ship.shipType ?? vessel.shipType
             // Only a newer position replaces the one we have, so ships don't jump between sources.
             if ship.seen > vessel.positionTime {
-                vessel.coordinate = ship.coordinate
+                vessel.setPosition(ship.coordinate)
                 vessel.positionTime = ship.seen
                 vessel.source = .openWaters
                 vessel.speed = ship.speed ?? vessel.speed

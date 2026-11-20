@@ -46,6 +46,7 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
     private var planes: [String: AircraftAnnotation] = [:]
     private var trails: [String: TrailPolyline] = [:]
     private var ships: [Int: VesselAnnotation] = [:]
+    private var vesselTrails: [Int: VesselTrailPolyline] = [:]
     private var dimOverlay: DimOverlay?
 
     func update(_ map: MKMapView, with view: AircraftMapView) {
@@ -193,6 +194,10 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
             map.removeAnnotation(annotation)
             ships[id] = nil
         }
+        for (id, trail) in vesselTrails where !ids.contains(id) {
+            map.removeOverlay(trail)
+            vesselTrails[id] = nil
+        }
         for vessel in vessels {
             guard let coordinate = vessel.coordinate else { continue }
             let rotation = (vessel.rotationDegrees ?? 0) * .pi / 180
@@ -208,7 +213,28 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
                 ships[vessel.id] = annotation
                 map.addAnnotation(annotation)
             }
+            updateVesselTrail(for: vessel, on: map)
         }
+    }
+
+    private func updateVesselTrail(for vessel: Vessel, on map: MKMapView) {
+        let old = vesselTrails[vessel.id]
+        guard vessel.trail.count > 1, let end = vessel.trail.last else {
+            if let old { map.removeOverlay(old) }
+            vesselTrails[vessel.id] = nil
+            return
+        }
+        let color = vessel.category.uiColor
+        if let old, old.color == color,
+           old.end.latitude == end.latitude, old.end.longitude == end.longitude {
+            return
+        }
+        let trail = VesselTrailPolyline(coordinates: vessel.trail, count: vessel.trail.count)
+        trail.color = color
+        trail.end = end
+        if let old { map.removeOverlay(old) }
+        map.addOverlay(trail, level: .aboveLabels)
+        vesselTrails[vessel.id] = trail
     }
 
     private func updateTrail(for plane: Aircraft, on map: MKMapView) {
@@ -265,6 +291,14 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
             return renderer
         case let tiles as MKTileOverlay:
             return MKTileOverlayRenderer(tileOverlay: tiles)
+        case let trail as VesselTrailPolyline:
+            // Fades in from the oldest point to the newest.
+            let renderer = MKGradientPolylineRenderer(polyline: trail)
+            let last = CGFloat(max(trail.pointCount - 1, 1))
+            let steps = (0..<trail.pointCount).map { CGFloat($0) / last }
+            renderer.setColors(steps.map { trail.color.withAlphaComponent(0.15 + 0.75 * $0) }, locations: steps)
+            renderer.lineWidth = 3
+            return renderer
         case let trail as TrailPolyline:
             // One color per point, spaced evenly along the line.
             let renderer = MKGradientPolylineRenderer(polyline: trail)

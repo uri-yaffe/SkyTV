@@ -49,8 +49,29 @@ struct Vessel: Identifiable {
     var heading: Double?        // degrees true
     var shipType: Int?          // AIS ship type code
     var lastSeen = Date.distantPast
+    var trail: [CLLocationCoordinate2D] = []    // past positions, oldest first
     var positionTime = Date.distantPast     // when the stored position was reported
     var source: VesselSource?               // where the stored position came from
+
+    /// Number of past positions kept for the trail.
+    static let trailLength = 100
+    /// A new trail point is added only after the ship moved this far (meters), so a ship at anchor
+    /// doesn't draw a tangle from GPS noise.
+    private static let trailStep = 30.0
+
+    /// Sets the current position and extends the trail when the ship really moved.
+    mutating func setPosition(_ position: CLLocationCoordinate2D) {
+        coordinate = position
+        if let last = trail.last {
+            let moved = CLLocation(latitude: last.latitude, longitude: last.longitude)
+                .distance(from: CLLocation(latitude: position.latitude, longitude: position.longitude))
+            guard moved >= Self.trailStep else { return }
+        }
+        trail.append(position)
+        if trail.count > Self.trailLength {
+            trail.removeFirst(trail.count - Self.trailLength)
+        }
+    }
 
     var displayName: String { name ?? "MMSI \(id)" }
 

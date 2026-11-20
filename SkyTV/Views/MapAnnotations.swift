@@ -119,6 +119,25 @@ final class RunwayPolyline: MKPolyline {
     var isCasing = false
 }
 
+extension VesselCategory {
+    /// Cyan: cargo and tankers. Red: military and law enforcement. Magenta: passenger and civilian.
+    /// None resembles the yellow aircraft or the sea and desert underneath.
+    var uiColor: UIColor {
+        switch self {
+        case .commercial: UIColor(red: 0.2, green: 0.85, blue: 1, alpha: 1)
+        case .military: UIColor(red: 1, green: 0.2, blue: 0.2, alpha: 1)
+        case .civilian: UIColor(red: 1, green: 0.3, blue: 0.85, alpha: 1)
+        }
+    }
+}
+
+/// A ship's trail; fades from old to new in the ship's color. Remembers its newest point and
+/// color so unchanged trails aren't redrawn.
+final class VesselTrailPolyline: MKPolyline {
+    var color = UIColor.white
+    var end = CLLocationCoordinate2D()
+}
+
 /// A trail colored by altitude along its length; remembers its newest point so unchanged trails aren't redrawn.
 final class TrailPolyline: MKPolyline {
     var colors: [UIColor] = []
@@ -294,16 +313,6 @@ enum VesselIcons {
 final class VesselAnnotationView: MKAnnotationView {
     static let reuseID = "vessel"
     private static let size: CGFloat = 60
-    /// Cyan: cargo and tankers. Red: military and law enforcement. Magenta: passenger and civilian.
-    /// None resembles the yellow aircraft or the sea and desert underneath.
-    private static func color(_ category: VesselCategory) -> UIColor {
-        switch category {
-        case .commercial: UIColor(red: 0.2, green: 0.85, blue: 1, alpha: 1)
-        case .military: UIColor(red: 1, green: 0.2, blue: 0.2, alpha: 1)
-        case .civilian: UIColor(red: 1, green: 0.3, blue: 0.85, alpha: 1)
-        }
-    }
-
     private let icon = UIImageView()
     private let label = PaddedLabel()
 
@@ -333,7 +342,7 @@ final class VesselAnnotationView: MKAnnotationView {
     }
 
     func configure(_ vessel: VesselAnnotation) {
-        let color = Self.color(vessel.category)
+        let color = vessel.category.uiColor
         icon.tintColor = color
         label.textColor = color
         icon.image = VesselIcons.image(for: vessel.shape)
