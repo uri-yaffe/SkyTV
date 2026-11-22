@@ -219,17 +219,17 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
 
     private func updateVesselTrail(for vessel: Vessel, on map: MKMapView) {
         let old = vesselTrails[vessel.id]
-        guard vessel.trail.count > 1, let end = vessel.trail.last else {
+        guard vessel.trail.count > 1, let end = vessel.trail.last?.coordinate else {
             if let old { map.removeOverlay(old) }
             vesselTrails[vessel.id] = nil
             return
         }
         let color = vessel.category.uiColor
-        if let old, old.color == color,
+        if let old, old.pointCount == vessel.trail.count, old.color == color,
            old.end.latitude == end.latitude, old.end.longitude == end.longitude {
             return
         }
-        let trail = VesselTrailPolyline(coordinates: vessel.trail, count: vessel.trail.count)
+        let trail = VesselTrailPolyline(coordinates: vessel.trail.map(\.coordinate), count: vessel.trail.count)
         trail.color = color
         trail.end = end
         if let old { map.removeOverlay(old) }

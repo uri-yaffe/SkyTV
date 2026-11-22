@@ -103,7 +103,7 @@ final class VesselStore {
             if let position = body.positionReport ?? body.classBReport {
                 if let lat = position.latitude, let lon = position.longitude,
                    (-90...90).contains(lat), (-180...180).contains(lon) {
-                    vessel.setPosition(CLLocationCoordinate2D(latitude: lat, longitude: lon))
+                    vessel.setPosition(CLLocationCoordinate2D(latitude: lat, longitude: lon), at: now)
                     vessel.positionTime = now
                     vessel.source = .aisstream
                 }
@@ -144,7 +144,7 @@ final class VesselStore {
             vessel.shipType = ship.shipType ?? vessel.shipType
             // Only a newer position replaces the one we have, so ships don't jump between sources.
             if ship.seen > vessel.positionTime {
-                vessel.setPosition(ship.coordinate)
+                vessel.setPosition(ship.coordinate, at: ship.seen)
                 vessel.positionTime = ship.seen
                 vessel.source = .openWaters
                 vessel.speed = ship.speed ?? vessel.speed
@@ -174,6 +174,9 @@ final class VesselStore {
     private func publish() {
         let now = Date()
         lastPublish = now
+        for id in Array(pending.keys) {
+            pending[id]?.pruneTrail(olderThan: now.addingTimeInterval(-Vessel.trailHistory))
+        }
         pending = pending.filter { now.timeIntervalSince($0.value.lastSeen) < Self.maxAge }
         vessels = pending
     }

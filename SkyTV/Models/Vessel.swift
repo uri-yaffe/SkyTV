@@ -41,6 +41,11 @@ enum VesselCategory {
 
 /// One ship, merged from aisstream.io and Open Waters.
 struct Vessel: Identifiable {
+    struct TrailPoint {
+        let coordinate: CLLocationCoordinate2D
+        let timestamp: Date
+    }
+
     let id: Int                 // MMSI
     var name: String?
     var coordinate: CLLocationCoordinate2D?
@@ -49,28 +54,29 @@ struct Vessel: Identifiable {
     var heading: Double?        // degrees true
     var shipType: Int?          // AIS ship type code
     var lastSeen = Date.distantPast
-    var trail: [CLLocationCoordinate2D] = []    // past positions, oldest first
+    var trail: [TrailPoint] = [] // past positions, oldest first
     var positionTime = Date.distantPast     // when the stored position was reported
     var source: VesselSource?               // where the stored position came from
 
-    /// Number of past positions kept for the trail.
-    static let trailLength = 100
+    /// Only positions from the last two hours are shown in the trail.
+    static let trailHistory: TimeInterval = 2 * 60 * 60
     /// A new trail point is added only after the ship moved this far (meters), so a ship at anchor
     /// doesn't draw a tangle from GPS noise.
     private static let trailStep = 30.0
 
     /// Sets the current position and extends the trail when the ship really moved.
-    mutating func setPosition(_ position: CLLocationCoordinate2D) {
+    mutating func setPosition(_ position: CLLocationCoordinate2D, at timestamp: Date) {
         coordinate = position
         if let last = trail.last {
-            let moved = CLLocation(latitude: last.latitude, longitude: last.longitude)
+            let moved = CLLocation(latitude: last.coordinate.latitude, longitude: last.coordinate.longitude)
                 .distance(from: CLLocation(latitude: position.latitude, longitude: position.longitude))
             guard moved >= Self.trailStep else { return }
         }
-        trail.append(position)
-        if trail.count > Self.trailLength {
-            trail.removeFirst(trail.count - Self.trailLength)
-        }
+        trail.append(TrailPoint(coordinate: position, timestamp: timestamp))
+    }
+
+    mutating func pruneTrail(olderThan cutoff: Date) {
+        trail.removeAll { $0.timestamp < cutoff }
     }
 
     var displayName: String { name ?? "MMSI \(id)" }
