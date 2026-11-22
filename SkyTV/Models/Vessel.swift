@@ -63,14 +63,23 @@ struct Vessel: Identifiable {
     /// A new trail point is added only after the ship moved this far (meters), so a ship at anchor
     /// doesn't draw a tangle from GPS noise.
     private static let trailStep = 30.0
+    /// At most one trail point per this many seconds (about 360 for the two hours). A fast ship
+    /// would otherwise add a point every few seconds, and the whole line is redrawn on every update.
+    private static let trailInterval: TimeInterval = 20
 
-    /// Sets the current position and extends the trail when the ship really moved.
+    /// Sets the current position and extends the trail when the ship really moved (at most one new point per `trailInterval`).
     mutating func setPosition(_ position: CLLocationCoordinate2D, at timestamp: Date) {
         coordinate = position
         if let last = trail.last {
             let moved = CLLocation(latitude: last.coordinate.latitude, longitude: last.coordinate.longitude)
                 .distance(from: CLLocation(latitude: position.latitude, longitude: position.longitude))
             guard moved >= Self.trailStep else { return }
+            // Too soon after the last point: move that point to the ship instead of adding one,
+            // so the line still reaches the ship but the point count stays small.
+            if trail.count > 1, timestamp.timeIntervalSince(last.timestamp) < Self.trailInterval {
+                trail[trail.count - 1] = TrailPoint(coordinate: position, timestamp: last.timestamp)
+                return
+            }
         }
         trail.append(TrailPoint(coordinate: position, timestamp: timestamp))
     }
