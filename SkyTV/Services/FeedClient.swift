@@ -57,6 +57,14 @@ enum FeedClient {
         try await get(ReceiverInfo.self, from: url)
     }
 
+    /// Recent radar frames from RainViewer's free public API.
+    static func rainViewerManifest() async throws -> RainViewerManifest {
+        guard let url = URL(string: "https://api.rainviewer.com/public/weather-maps.json") else {
+            throw URLError(.badURL)
+        }
+        return try await get(RainViewerManifest.self, from: url)
+    }
+
     /// Airline and route for a flight callsign such as "ELY354", from adsbdb.com.
     static func route(callsign: String) async throws -> FlightRoute? {
         guard let url = URL(string: "https://api.adsbdb.com/v0/callsign/\(callsign)") else { return nil }

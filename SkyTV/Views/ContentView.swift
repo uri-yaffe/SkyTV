@@ -14,6 +14,7 @@ struct ContentView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(AircraftStore.self) private var store
     @Environment(VesselStore.self) private var vesselStore
+    @Environment(RadarStore.self) private var radarStore
     @Environment(FlightInfoStore.self) private var flightInfo
 
     @State private var camera = CameraState.saved() ?? CameraState()
@@ -31,6 +32,7 @@ struct ContentView: View {
             AircraftMapView(
                 aircraft: mapAircraft,
                 vessels: mapVessels,
+                radarTileTemplate: settings.radarEnabled ? radarStore.tileTemplate : nil,
                 receiver: store.receiverLocation,
                 region: camera.region,
                 selectedID: selectedID,
@@ -60,6 +62,9 @@ struct ContentView: View {
                openWatersKey != nil {
                 await vesselStore.runOpenWaters(url: url)
             }
+        }
+        .task(id: settings.radarEnabled) {
+            if settings.radarEnabled { await radarStore.run() }
         }
         .task(id: vesselKey) {
             if vesselKey != nil {
@@ -202,7 +207,7 @@ struct ContentView: View {
                 menuBar
                 // Hidden unless turned back on in Settings. Feed status is still tracked.
                 if settings.showStatusPanel {
-                    StatusHUD(store: store, vesselStore: vesselStore, onMapCount: mapAircraft.count, settings: settings)
+                    StatusHUD(store: store, vesselStore: vesselStore, radarStore: radarStore, onMapCount: mapAircraft.count, settings: settings)
                 }
                 if showList {
                     AircraftListView(aircraft: store.sortedAircraft.filter(isShown), distance: store.distanceNM(to:), onSelect: select)
@@ -226,6 +231,11 @@ struct ContentView: View {
                     let route = flightInfo.route(for: selected)
                     AircraftDetailCard(plane: selected, distanceNM: store.distanceNM(to: selected),
                                        route: route, logo: flightInfo.logo(for: route))
+                }
+                if settings.radarEnabled {
+                    Text(RadarStore.attribution)
+                        .font(.system(size: 16))
+                        .foregroundStyle(.white.opacity(0.5))
                 }
                 if settings.mapStyle == .darkGray {
                     Text(MapStyleOption.darkGrayAttribution)
@@ -253,6 +263,9 @@ struct ContentView: View {
             }
             Button { settings.cycleDimLevel() } label: {
                 Label("Dim", systemImage: settings.dimLevel > 0 ? "moon.fill" : "moon")
+            }
+            Button { settings.radarEnabled.toggle() } label: {
+                Label("Rain radar", systemImage: settings.radarEnabled ? "cloud.rain.fill" : "cloud.rain")
             }
             Button { showSettings = true } label: {
                 Label("Settings", systemImage: "gearshape")

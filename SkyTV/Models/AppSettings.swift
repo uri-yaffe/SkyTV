@@ -20,6 +20,8 @@ final class AppSettings {
     var adsbLolEnabled: Bool { didSet { save(adsbLolEnabled, Key.adsbLolEnabled) } }
     /// Radius shared by all internet feeds.
     var adsbfiRadiusNM: Int { didSet { save(adsbfiRadiusNM, Key.adsbfiRadiusNM) } }
+    /// Rain radar layer from RainViewer.
+    var radarEnabled: Bool { didSet { save(radarEnabled, Key.radarEnabled) } }
     /// Ships from aisstream.io; needs the free API key below.
     var vesselsEnabled: Bool { didSet { save(vesselsEnabled, Key.vesselsEnabled) } }
     /// Open Waters AIS: ships from aisstream.io, AISHub and volunteers, no key needed.
@@ -63,6 +65,7 @@ final class AppSettings {
         adsbfiEnabled = defaults.object(forKey: Key.adsbfiEnabled) as? Bool ?? true
         airplanesLiveEnabled = defaults.object(forKey: Key.airplanesLiveEnabled) as? Bool ?? true
         adsbLolEnabled = defaults.object(forKey: Key.adsbLolEnabled) as? Bool ?? false
+        radarEnabled = defaults.object(forKey: Key.radarEnabled) as? Bool ?? false
         vesselsEnabled = defaults.object(forKey: Key.vesselsEnabled) as? Bool ?? false
         openWatersEnabled = defaults.object(forKey: Key.openWatersEnabled) as? Bool ?? true
         aisstreamKey = defaults.string(forKey: Key.aisstreamKey) ?? ""
@@ -120,6 +123,7 @@ final class AppSettings {
         static let adsbfiEnabled = "adsbfiEnabled"
         static let airplanesLiveEnabled = "airplanesLiveEnabled"
         static let adsbLolEnabled = "adsbLolEnabled"
+        static let radarEnabled = "radarEnabled"
         static let vesselsEnabled = "vesselsEnabled"
         static let aisstreamKey = "aisstreamKey"
         static let openWatersEnabled = "openWatersEnabled"

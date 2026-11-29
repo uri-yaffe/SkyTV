@@ -39,6 +39,10 @@ struct SettingsView: View {
                     ChoiceRow("Radius", selection: $settings.adsbfiRadiusNM, options: AppSettings.radiusOptions) { "\($0) nm" }
                 }
 
+                SettingsSection("Weather", footer: "Rain radar from RainViewer (free, personal use): the newest frame, updated every 5 minutes. The radar is blurry when zoomed in, because the free service only goes up to zoom 7. The cloud button in the menu bar toggles it too. \(RadarStore.attribution).") {
+                    ToggleRow("Rain radar", isOn: $settings.radarEnabled)
+                }
+
                 SettingsSection("Ships (AIS)", footer: "Two free open sources, merged with the newest position winning. Open Waters needs no key and also relays aisstream.io and AISHub (credit: Open Waters AIS, openwaters.io; AISHub, aishub.net). aisstream.io needs its own free API key from aisstream.io: put it in Secrets.plist before building (see the README) or type it here, where it wins. Both use the same radius as the internet feeds. Coverage depends on volunteer receivers near the coast, and nothing is guaranteed.") {
                     ToggleRow("Show ships", isOn: $settings.vesselsEnabled)
                     ToggleRow("Open Waters (no key needed)", isOn: $settings.openWatersEnabled)

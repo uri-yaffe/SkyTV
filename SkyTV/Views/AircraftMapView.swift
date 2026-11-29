@@ -6,6 +6,7 @@ import SwiftUI
 struct AircraftMapView: UIViewRepresentable {
     let aircraft: [Aircraft]
     let vessels: [Vessel]
+    let radarTileTemplate: String?      // nil: radar layer off
     let receiver: CLLocationCoordinate2D
     let region: MKCoordinateRegion
     let selectedID: String?
@@ -48,10 +49,12 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
     private var ships: [Int: VesselAnnotation] = [:]
     private var vesselTrails: [Int: VesselTrailPolyline] = [:]
     private var dimOverlay: DimOverlay?
+    private var radarOverlay: RadarTileOverlay?
 
     func update(_ map: MKMapView, with view: AircraftMapView) {
         applyStyle(view.style, to: map)
         applyDim(view.dimLevel, to: map)
+        applyRadar(view.radarTileTemplate, to: map)
         applyRegion(view.region, to: map)
         applyRunways(to: map)
         applyReceiver(view.receiver, to: map)
@@ -98,6 +101,25 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
         let overlay = DimOverlay(level: level)
         map.insertOverlay(overlay, at: tileOverlays.count, level: .aboveLabels)
         dimOverlay = overlay
+    }
+
+    /// The radar sits just above the map and the dimming, so it stays bright, and below runways,
+    /// rings and trails. A new frame swaps the URL in place and reloads the tiles.
+    private func applyRadar(_ template: String?, to map: MKMapView) {
+        guard let template else {
+            if let radarOverlay { map.removeOverlay(radarOverlay) }
+            radarOverlay = nil
+            return
+        }
+        if let radarOverlay {
+            guard radarOverlay.template != template else { return }
+            radarOverlay.template = template
+            (map.renderer(for: radarOverlay) as? MKTileOverlayRenderer)?.reloadData()
+            return
+        }
+        let overlay = RadarTileOverlay(template: template)
+        map.insertOverlay(overlay, at: tileOverlays.count + (dimOverlay == nil ? 0 : 1), level: .aboveLabels)
+        radarOverlay = overlay
     }
 
     private func applyRegion(_ region: MKCoordinateRegion, to map: MKMapView) {
@@ -288,6 +310,10 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
         case let dim as DimOverlay:
             let renderer = DimRenderer(overlay: dim)
             renderer.alpha = CGFloat(dim.level) / 100
+            return renderer
+        case let radar as RadarTileOverlay:
+            let renderer = MKTileOverlayRenderer(tileOverlay: radar)
+            renderer.alpha = 0.75
             return renderer
         case let tiles as MKTileOverlay:
             return MKTileOverlayRenderer(tileOverlay: tiles)

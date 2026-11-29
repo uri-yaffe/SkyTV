@@ -144,6 +144,27 @@ final class TrailPolyline: MKPolyline {
     var end = CLLocationCoordinate2D()
 }
 
+/// Rain radar tiles. The URL template changes with each new frame, so it is read at load time.
+final class RadarTileOverlay: MKTileOverlay {
+    var template: String
+
+    init(template: String) {
+        self.template = template
+        super.init(urlTemplate: nil)
+        maximumZ = RadarStore.maxZoom
+        tileSize = CGSize(width: 256, height: 256)
+        canReplaceMapContent = false
+    }
+
+    override func url(forTilePath path: MKTileOverlayPath) -> URL {
+        let url = template
+            .replacingOccurrences(of: "{z}", with: "\(path.z)")
+            .replacingOccurrences(of: "{x}", with: "\(path.x)")
+            .replacingOccurrences(of: "{y}", with: "\(path.y)")
+        return URL(string: url) ?? URL(fileURLWithPath: "/")
+    }
+}
+
 /// Translucent black over the whole world, between the map imagery and what's drawn on it.
 final class DimOverlay: NSObject, MKOverlay {
     let level: Int      // percent

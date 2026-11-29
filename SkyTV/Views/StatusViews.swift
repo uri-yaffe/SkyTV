@@ -4,6 +4,7 @@ import SwiftUI
 struct StatusHUD: View {
     let store: AircraftStore
     let vesselStore: VesselStore
+    let radarStore: RadarStore
     let onMapCount: Int
     let settings: AppSettings
 
@@ -16,6 +17,9 @@ struct StatusHUD: View {
                 if settings.isEnabled(source) {
                     feedRow(source.title, store.status(of: source))
                 }
+            }
+            if settings.radarEnabled {
+                feedRow("Rain radar", radarStore.status)
             }
             if settings.vesselsEnabled {
                 if settings.openWatersEnabled {
