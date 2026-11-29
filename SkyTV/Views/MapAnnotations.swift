@@ -292,19 +292,48 @@ enum AircraftIcons {
     private static var cache: [String: UIImage] = [:]
 
     static func image(for shape: AircraftShape, selected: Bool) -> UIImage {
-        let size = (selected ? 44 : 34) * shape.scale
-        let key = "\(shape)-\(selected)"
+        render(shape, selected: selected, outline: false)
+    }
+
+    /// The black outline that sits behind `image(for:selected:)`.
+    static func outline(for shape: AircraftShape, selected: Bool) -> UIImage {
+        render(shape, selected: selected, outline: true)
+    }
+
+    private static func render(_ shape: AircraftShape, selected: Bool, outline: Bool) -> UIImage {
+        let key = "\(shape)-\(selected)-\(outline)"
         if let image = cache[key] { return image }
-        let image = UIGraphicsImageRenderer(size: CGSize(width: size, height: size)).image { context in
-            let cg = context.cgContext
-            cg.scaleBy(x: size, y: size)
-            for part in shape.parts {
-                cg.addPath(part)
-                cg.fillPath()
-            }
-        }.withRenderingMode(.alwaysTemplate)
+        let image = Silhouette.image(shape.parts, size: (selected ? 44 : 34) * shape.scale, outline: outline)
         cache[key] = image
         return image
+    }
+}
+
+/// Draws a silhouette from unit-square paths, either filled (a template image, tinted when shown)
+/// or as a black outline. The outline goes behind the fill, which covers the inner half of its
+/// stroke, so exactly one pixel of black shows around the edge. Both share a canvas with room
+/// for the stroke, so they line up when centered.
+enum Silhouette {
+    private static let visibleOutline: CGFloat = 1      // points; 1 pixel on a 1080p Apple TV
+    private static let padding: CGFloat = 2
+
+    static func image(_ parts: [CGPath], size: CGFloat, outline: Bool) -> UIImage {
+        let canvas = CGSize(width: size + padding * 2, height: size + padding * 2)
+        let image = UIGraphicsImageRenderer(size: canvas).image { context in
+            let cg = context.cgContext
+            cg.translateBy(x: padding, y: padding)
+            cg.scaleBy(x: size, y: size)
+            parts.forEach(cg.addPath)
+            if outline {
+                cg.setStrokeColor(UIColor.black.cgColor)
+                cg.setLineWidth(visibleOutline * 2 / size)
+                cg.setLineJoin(.round)
+                cg.strokePath()
+            } else {
+                cg.fillPath()
+            }
+        }
+        return outline ? image : image.withRenderingMode(.alwaysTemplate)
     }
 }
 
@@ -347,6 +376,7 @@ final class AircraftAnnotationView: MKAnnotationView {
     private static let logoHeight: CGFloat = 28
 
     private let ring = UIView()
+    private let outline = UIImageView()
     private let icon = UIImageView()
     private let logo = UIImageView()
     private let label = PaddedLabel()
@@ -360,6 +390,8 @@ final class AircraftAnnotationView: MKAnnotationView {
         ring.layer.borderColor = UIColor.white.cgColor
         ring.layer.borderWidth = 3
 
+        outline.frame = bounds
+        outline.contentMode = .center
         icon.frame = bounds
         icon.contentMode = .center
         icon.layer.shadowColor = UIColor.black.cgColor
@@ -379,7 +411,7 @@ final class AircraftAnnotationView: MKAnnotationView {
         label.layer.shadowRadius = 2.5
         label.layer.shadowOffset = .zero
 
-        [ring, icon, logo, label].forEach(addSubview)
+        [ring, outline, icon, logo, label].forEach(addSubview)
     }
 
     required init?(coder: NSCoder) {
@@ -390,6 +422,8 @@ final class AircraftAnnotationView: MKAnnotationView {
         icon.image = AircraftIcons.image(for: marker.shape, selected: marker.isSelected)
         icon.tintColor = marker.color
         icon.transform = CGAffineTransform(rotationAngle: marker.rotation)
+        outline.image = AircraftIcons.outline(for: marker.shape, selected: marker.isSelected)
+        outline.transform = icon.transform
         ring.isHidden = !marker.isSelected
 
         var top = bounds.height - 6
@@ -415,18 +449,20 @@ final class AircraftAnnotationView: MKAnnotationView {
 enum VesselIcons {
     private static var cache: [VesselShape: UIImage] = [:]
 
+    private static var outlines: [VesselShape: UIImage] = [:]
+
     static func image(for shape: VesselShape) -> UIImage {
         if let image = cache[shape] { return image }
-        let size = 34 * shape.scale
-        let image = UIGraphicsImageRenderer(size: CGSize(width: size, height: size)).image { context in
-            let cg = context.cgContext
-            cg.scaleBy(x: size, y: size)
-            for part in shape.parts {
-                cg.addPath(part)
-                cg.fillPath()
-            }
-        }.withRenderingMode(.alwaysTemplate)
+        let image = Silhouette.image(shape.parts, size: 34 * shape.scale, outline: false)
         cache[shape] = image
+        return image
+    }
+
+    /// The black outline that sits behind `image(for:)`.
+    static func outline(for shape: VesselShape) -> UIImage {
+        if let image = outlines[shape] { return image }
+        let image = Silhouette.image(shape.parts, size: 34 * shape.scale, outline: true)
+        outlines[shape] = image
         return image
     }
 }
@@ -435,12 +471,15 @@ enum VesselIcons {
 final class VesselAnnotationView: MKAnnotationView {
     static let reuseID = "vessel"
     private static let size: CGFloat = 60
+    private let outline = UIImageView()
     private let icon = UIImageView()
     private let label = PaddedLabel()
 
     override init(annotation: MKAnnotation?, reuseIdentifier: String?) {
         super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
         frame = CGRect(x: 0, y: 0, width: Self.size, height: Self.size)
+        outline.frame = bounds
+        outline.contentMode = .center
         icon.frame = bounds
         icon.contentMode = .center
         icon.layer.shadowColor = UIColor.black.cgColor
@@ -455,7 +494,7 @@ final class VesselAnnotationView: MKAnnotationView {
         label.layer.shadowRadius = 2.5
         label.layer.shadowOffset = .zero
 
-        [icon, label].forEach(addSubview)
+        [outline, icon, label].forEach(addSubview)
         zPriority = .min    // ships never cover aircraft
     }
 
@@ -469,6 +508,8 @@ final class VesselAnnotationView: MKAnnotationView {
         label.textColor = color
         icon.image = VesselIcons.image(for: vessel.shape)
         icon.transform = CGAffineTransform(rotationAngle: vessel.rotation)
+        outline.image = VesselIcons.outline(for: vessel.shape)
+        outline.transform = icon.transform
         label.text = vessel.label
         label.isHidden = vessel.label == nil
         let size = label.intrinsicContentSize
