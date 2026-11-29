@@ -32,7 +32,7 @@ struct ContentView: View {
             AircraftMapView(
                 aircraft: mapAircraft,
                 vessels: mapVessels,
-                radarTileTemplate: settings.radarEnabled ? radarStore.tileTemplate : nil,
+                radar: settings.radarEnabled ? radarStore.layer : nil,
                 receiver: store.receiverLocation,
                 region: camera.region,
                 selectedID: selectedID,
@@ -233,7 +233,7 @@ struct ContentView: View {
                                        route: route, logo: flightInfo.logo(for: route))
                 }
                 if settings.radarEnabled {
-                    Text(RadarStore.attribution)
+                    Text(radarStore.attribution)
                         .font(.system(size: 16))
                         .foregroundStyle(.white.opacity(0.5))
                 }

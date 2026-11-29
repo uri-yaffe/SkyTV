@@ -39,7 +39,7 @@ struct SettingsView: View {
                     ChoiceRow("Radius", selection: $settings.adsbfiRadiusNM, options: AppSettings.radiusOptions) { "\($0) nm" }
                 }
 
-                SettingsSection("Weather", footer: "Rain radar from RainViewer (free, personal use): the newest frame, updated every 5 minutes. The radar is blurry when zoomed in, because the free service only goes up to zoom 7. The cloud button in the menu bar toggles it too. \(RadarStore.attribution).") {
+                SettingsSection("Weather", footer: "Rain radar from the Israel Meteorological Service: the newest frame, updated every 5 minutes, over Israel and its neighbours. If IMS is unavailable, RainViewer (free, personal use, blurrier when zoomed in) is used instead. The cloud button in the menu bar toggles it too.") {
                     ToggleRow("Rain radar", isOn: $settings.radarEnabled)
                 }
 

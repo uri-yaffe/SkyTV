@@ -57,6 +57,18 @@ enum FeedClient {
         try await get(ReceiverInfo.self, from: url)
     }
 
+    /// Recent radar frames from the Israel Meteorological Service (the JSON behind its radar page).
+    static func imsRadarManifest() async throws -> IMSRadarManifest {
+        guard let url = URL(string: "https://ims.gov.il/he/radar_satellite") else { throw URLError(.badURL) }
+        return try await get(IMSRadarManifest.self, from: url)
+    }
+
+    /// A file from ims.gov.il by its site-relative path, such as a radar frame.
+    static func imsData(path: String) async throws -> Data {
+        guard let url = URL(string: "https://ims.gov.il" + path) else { throw URLError(.badURL) }
+        return try await data(from: url)
+    }
+
     /// Recent radar frames from RainViewer's free public API.
     static func rainViewerManifest() async throws -> RainViewerManifest {
         guard let url = URL(string: "https://api.rainviewer.com/public/weather-maps.json") else {

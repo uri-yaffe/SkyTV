@@ -145,14 +145,16 @@ final class TrailPolyline: MKPolyline {
 }
 
 /// Rain radar tiles. The URL template changes with each new frame, so it is read at load time.
+/// RainViewer serves tiles only up to `RadarStore.maxZoom`, and MapKit draws nothing past an
+/// overlay's maximumZ, so deeper tiles are cut out of their ancestor at that zoom and enlarged.
 final class RadarTileOverlay: MKTileOverlay {
     var template: String
+    private static let tileSide = 256
 
     init(template: String) {
         self.template = template
         super.init(urlTemplate: nil)
-        maximumZ = RadarStore.maxZoom
-        tileSize = CGSize(width: 256, height: 256)
+        tileSize = CGSize(width: Self.tileSide, height: Self.tileSide)
         canReplaceMapContent = false
     }
 
@@ -162,6 +164,105 @@ final class RadarTileOverlay: MKTileOverlay {
             .replacingOccurrences(of: "{x}", with: "\(path.x)")
             .replacingOccurrences(of: "{y}", with: "\(path.y)")
         return URL(string: url) ?? URL(fileURLWithPath: "/")
+    }
+
+    override func loadTile(at path: MKTileOverlayPath, result: @escaping (Data?, Error?) -> Void) {
+        let depth = max(0, path.z - RadarStore.maxZoom)
+        var source = path
+        source.z = path.z - depth
+        source.x = path.x >> depth
+        source.y = path.y >> depth
+        RadarTileCache.shared.data(for: url(forTilePath: source)) { data, error in
+            guard let data, depth > 0 else { return result(data, error) }
+            let parts = 1 << depth
+            result(Self.enlarge(data, part: CGPoint(x: path.x % parts, y: path.y % parts), of: parts), nil)
+        }
+    }
+
+    /// Cuts cell `part` out of a parts x parts grid over the tile and scales it to a full tile.
+    private static func enlarge(_ data: Data, part: CGPoint, of parts: Int) -> Data? {
+        guard let image = UIImage(data: data)?.cgImage else { return nil }
+        let side = CGFloat(image.width) / CGFloat(parts)
+        let crop = CGRect(x: part.x * side, y: part.y * side, width: side, height: side).integral
+        guard let piece = image.cropping(to: crop) else { return nil }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        let size = CGSize(width: tileSide, height: tileSide)
+        return UIGraphicsImageRenderer(size: size, format: format).pngData { context in
+            context.cgContext.interpolationQuality = .high
+            UIImage(cgImage: piece).draw(in: CGRect(origin: .zero, size: size))
+        }
+    }
+}
+
+/// One IMS radar frame stretched over its fixed area, the same way ims.gov.il's own Leaflet map
+/// places it. Immutable: a new frame gets a new overlay, so background drawing never sees a swap.
+final class RadarImageOverlay: NSObject, MKOverlay {
+    // From RADAR_IMAGE_BOUNDS.IMSRadar in ims.gov.il's radar-satellite.controller.js.
+    private static let north = 34.5318966003582659
+    private static let south = 29.4468656950938161
+    private static let west = 31.7662931774178858
+    private static let east = 37.864813247553009
+
+    let frame: RadarImage
+    let coordinate = CLLocationCoordinate2D(latitude: (north + south) / 2, longitude: (west + east) / 2)
+    let boundingMapRect: MKMapRect = {
+        let topLeft = MKMapPoint(CLLocationCoordinate2D(latitude: north, longitude: west))
+        let bottomRight = MKMapPoint(CLLocationCoordinate2D(latitude: south, longitude: east))
+        return MKMapRect(x: topLeft.x, y: topLeft.y,
+                         width: bottomRight.x - topLeft.x, height: bottomRight.y - topLeft.y)
+    }()
+
+    init(frame: RadarImage) { self.frame = frame }
+}
+
+final class RadarImageRenderer: MKOverlayRenderer {
+    override func draw(_ mapRect: MKMapRect, zoomScale: MKZoomScale, in context: CGContext) {
+        guard let overlay = overlay as? RadarImageOverlay, let image = overlay.frame.image.cgImage else { return }
+        let rect = self.rect(for: overlay.boundingMapRect)
+        context.saveGState()
+        context.interpolationQuality = .high
+        // The context's y axis points down; CGImage draws bottom-up, so flip it.
+        context.translateBy(x: rect.minX, y: rect.maxY)
+        context.scaleBy(x: 1, y: -1)
+        context.draw(image, in: CGRect(origin: .zero, size: rect.size))
+        context.restoreGState()
+    }
+}
+
+/// Radar tiles by URL. Many enlarged tiles share one source tile, so requests for the same URL
+/// are joined and the result kept in memory.
+final class RadarTileCache: @unchecked Sendable {
+    static let shared = RadarTileCache()
+    typealias Completion = (Data?, Error?) -> Void
+
+    private let cache = NSCache<NSURL, NSData>()
+    private let lock = NSLock()
+    private var waiting: [URL: [Completion]] = [:]
+
+    private init() { cache.countLimit = 200 }
+
+    func data(for url: URL, completion: @escaping Completion) {
+        if let hit = cache.object(forKey: url as NSURL) { return completion(hit as Data, nil) }
+        lock.lock()
+        if waiting[url] != nil {
+            waiting[url]?.append(completion)
+            lock.unlock()
+            return
+        }
+        waiting[url] = [completion]
+        lock.unlock()
+        URLSession.shared.dataTask(with: url) { [self] data, response, error in
+            let ok = (response as? HTTPURLResponse)?.statusCode == 200
+            let body = ok ? data : nil
+            if let body { cache.setObject(body as NSData, forKey: url as NSURL) }
+            lock.lock()
+            let callbacks = waiting.removeValue(forKey: url) ?? []
+            lock.unlock()
+            let failure = body == nil ? (error ?? URLError(.badServerResponse)) : nil
+            callbacks.forEach { $0(body, failure) }
+        }.resume()
     }
 }
 

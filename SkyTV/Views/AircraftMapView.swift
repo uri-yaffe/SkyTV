@@ -6,7 +6,7 @@ import SwiftUI
 struct AircraftMapView: UIViewRepresentable {
     let aircraft: [Aircraft]
     let vessels: [Vessel]
-    let radarTileTemplate: String?      // nil: radar layer off
+    let radar: RadarLayer?              // nil: radar layer off
     let receiver: CLLocationCoordinate2D
     let region: MKCoordinateRegion
     let selectedID: String?
@@ -49,12 +49,13 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
     private var ships: [Int: VesselAnnotation] = [:]
     private var vesselTrails: [Int: VesselTrailPolyline] = [:]
     private var dimOverlay: DimOverlay?
-    private var radarOverlay: RadarTileOverlay?
+    private var radarOverlay: MKOverlay?
+    private var radarLayer: RadarLayer?
 
     func update(_ map: MKMapView, with view: AircraftMapView) {
         applyStyle(view.style, to: map)
         applyDim(view.dimLevel, to: map)
-        applyRadar(view.radarTileTemplate, to: map)
+        applyRadar(view.radar, to: map)
         applyRegion(view.region, to: map)
         applyRunways(to: map)
         applyReceiver(view.receiver, to: map)
@@ -104,22 +105,29 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
     }
 
     /// The radar sits just above the map and the dimming, so it stays bright, and below runways,
-    /// rings and trails. A new frame swaps the URL in place and reloads the tiles.
-    private func applyRadar(_ template: String?, to map: MKMapView) {
-        guard let template else {
-            if let radarOverlay { map.removeOverlay(radarOverlay) }
+    /// rings and trails. A new RainViewer frame swaps the URL in place and reloads the tiles; a new
+    /// IMS frame gets a new overlay, added before the old one is removed so the radar never blinks.
+    private func applyRadar(_ layer: RadarLayer?, to map: MKMapView) {
+        guard layer != radarLayer else { return }
+        radarLayer = layer
+        let old = radarOverlay
+        switch layer {
+        case nil:
             radarOverlay = nil
-            return
+        case .tiles(let template):
+            if let tiles = old as? RadarTileOverlay {
+                tiles.template = template
+                (map.renderer(for: tiles) as? MKTileOverlayRenderer)?.reloadData()
+                return
+            }
+            radarOverlay = RadarTileOverlay(template: template)
+        case .image(let frame):
+            radarOverlay = RadarImageOverlay(frame: frame)
         }
         if let radarOverlay {
-            guard radarOverlay.template != template else { return }
-            radarOverlay.template = template
-            (map.renderer(for: radarOverlay) as? MKTileOverlayRenderer)?.reloadData()
-            return
+            map.insertOverlay(radarOverlay, at: tileOverlays.count + (dimOverlay == nil ? 0 : 1), level: .aboveLabels)
         }
-        let overlay = RadarTileOverlay(template: template)
-        map.insertOverlay(overlay, at: tileOverlays.count + (dimOverlay == nil ? 0 : 1), level: .aboveLabels)
-        radarOverlay = overlay
+        if let old { map.removeOverlay(old) }
     }
 
     private func applyRegion(_ region: MKCoordinateRegion, to map: MKMapView) {
@@ -313,6 +321,10 @@ final class MapCoordinator: NSObject, MKMapViewDelegate {
             return renderer
         case let radar as RadarTileOverlay:
             let renderer = MKTileOverlayRenderer(tileOverlay: radar)
+            renderer.alpha = 0.75
+            return renderer
+        case let radar as RadarImageOverlay:
+            let renderer = RadarImageRenderer(overlay: radar)
             renderer.alpha = 0.75
             return renderer
         case let tiles as MKTileOverlay:

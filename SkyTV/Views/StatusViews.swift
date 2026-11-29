@@ -19,7 +19,7 @@ struct StatusHUD: View {
                 }
             }
             if settings.radarEnabled {
-                feedRow("Rain radar", radarStore.status)
+                feedRow(radarStore.source == .rainViewer ? "Rain radar (RainViewer)" : "Rain radar (IMS)", radarStore.status)
             }
             if settings.vesselsEnabled {
                 if settings.openWatersEnabled {
