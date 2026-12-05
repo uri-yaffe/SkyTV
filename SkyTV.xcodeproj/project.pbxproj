@@ -10,18 +10,45 @@
 		5C7A00000000000000000001 /* SkyTV.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SkyTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5C7A00000000000000000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		5C7A00000000000000000003 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		5C7A00000000000000000004 /* SkyTV_iOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SkyTV_iOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5C7A00000000000000000005 /* Info_iOS.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info_iOS.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		5C7A00000000000000000012 /* Exceptions for "SkyTV_iOS" */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Assets.xcassets,
+			);
+			target = 5C7A00000000000000000070 /* SkyTV_iOS */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		5C7A00000000000000000010 /* SkyTV */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				5C7A00000000000000000012 /* Exceptions for "SkyTV_iOS" */,
+			);
 			path = SkyTV;
+			sourceTree = "<group>";
+		};
+		5C7A00000000000000000011 /* SkyTV_iOS */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = SkyTV_iOS;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		5C7A00000000000000000020 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5C7A00000000000000000021 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -36,7 +63,9 @@
 			children = (
 				5C7A00000000000000000003 /* README.md */,
 				5C7A00000000000000000002 /* Info.plist */,
+				5C7A00000000000000000005 /* Info_iOS.plist */,
 				5C7A00000000000000000010 /* SkyTV */,
+				5C7A00000000000000000011 /* SkyTV_iOS */,
 				5C7A00000000000000000031 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -45,6 +74,7 @@
 			isa = PBXGroup;
 			children = (
 				5C7A00000000000000000001 /* SkyTV.app */,
+				5C7A00000000000000000004 /* SkyTV_iOS.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -74,6 +104,29 @@
 			productReference = 5C7A00000000000000000001 /* SkyTV.app */;
 			productType = "com.apple.product-type.application";
 		};
+		5C7A00000000000000000070 /* SkyTV_iOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5C7A00000000000000000071 /* Build configuration list for PBXNativeTarget "SkyTV_iOS" */;
+			buildPhases = (
+				5C7A00000000000000000072 /* Sources */,
+				5C7A00000000000000000021 /* Frameworks */,
+				5C7A00000000000000000073 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5C7A00000000000000000010 /* SkyTV */,
+				5C7A00000000000000000011 /* SkyTV_iOS */,
+			);
+			name = SkyTV_iOS;
+			packageProductDependencies = (
+			);
+			productName = SkyTV_iOS;
+			productReference = 5C7A00000000000000000004 /* SkyTV_iOS.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -85,6 +138,9 @@
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					5C7A00000000000000000040 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					5C7A00000000000000000070 = {
 						CreatedOnToolsVersion = 16.0;
 					};
 				};
@@ -104,6 +160,7 @@
 			projectRoot = "";
 			targets = (
 				5C7A00000000000000000040 /* SkyTV */,
+				5C7A00000000000000000070 /* SkyTV_iOS */,
 			);
 		};
 /* End PBXProject section */
@@ -116,10 +173,24 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5C7A00000000000000000073 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		5C7A00000000000000000041 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5C7A00000000000000000072 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -221,6 +292,61 @@
 			};
 			name = Release;
 		};
+		5C7A00000000000000000074 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info_iOS.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = SkyTV;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.uyaffe.skytv.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+			};
+			name = Debug;
+		};
+		5C7A00000000000000000075 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info_iOS.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = SkyTV;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.uyaffe.skytv.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -238,6 +364,15 @@
 			buildConfigurations = (
 				5C7A00000000000000000062 /* Debug */,
 				5C7A00000000000000000063 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5C7A00000000000000000071 /* Build configuration list for PBXNativeTarget "SkyTV_iOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5C7A00000000000000000074 /* Debug */,
+				5C7A00000000000000000075 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

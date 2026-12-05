@@ -10,11 +10,12 @@ its data is used instead of the internet feeds'; between feeds, the newest repor
 - adsb.lol: `https://api.adsb.lol/v2/point/{lat}/{lon}/{nm}`, polled every 2 s (off by default)
 - ADS-B Exchange (globe.adsbexchange.com) is not used: it has no free API, only a paid one via RapidAPI.
 - Ships (AIS): optional, off by default. Streams from aisstream.io over a WebSocket (`wss://stream.aisstream.io/v0/stream`) for a box around the antenna, using the same radius as the internet feeds. The map shows each ship's trail for up to the previous two hours. Needs a free API key from aisstream.io: either copy `Secrets.example.plist` to `SkyTV/Secrets.plist` (git-ignored, picked up by the folder-synced group, baked into the app at build time) and paste the key there, or type it in Settings, which overrides the file. The service is in beta with no guarantees.
+- **Personal config**: To preserve your receiver URL and home coordinates across builds without committing them, add `ReceiverURL` (string), `DefaultLatitude` (number), and `DefaultLongitude` (number) keys to `SkyTV/Secrets.plist`. See `Secrets.example.plist` for the format. When missing, the app falls back to placeholder values (users enter their own in Settings).
 - Rain radar (optional, off by default): Israel Meteorological Service radar, newest frame every 5 minutes, from the JSON behind its radar page (`https://ims.gov.il/he/radar_satellite`, not an official API). The frame is a 940 px PNG over Israel and its neighbours, placed with the bounds from ims.gov.il's own map. If IMS fails or its newest frame is over 30 minutes old, RainViewer's free public API (`https://api.rainviewer.com/public/weather-maps.json`) is used instead: its tiles only go up to zoom 7 and are enlarged beyond that. The on-screen credit names whichever source is shown.
 - Receiver feed: `http://your-dump1090-host.local/dump1090/data/aircraft.json`, polled every second
 - Antenna location: in order of priority, the location set in Settings, then
   `http://your-dump1090-host.local/dump1090/data/receiver.json` (saved on the Apple TV), then a built-in
-  default of 32.0853, 34.7818. The map and adsb.fi work even while the Pi is off.
+  default of 32.0853, 34.7818 (Tel Aviv). The map and adsb.fi work even while the Pi is off.
 
 Requires tvOS 17 or later.
 
@@ -61,7 +62,7 @@ picked up automatically.
 
 ## Fix the Pi's antenna location
 
-`receiver.json` currently reports `lat 0.00, lon 34.7818`. dump1090 discards decoded positions
+`receiver.json` might report placeholder coordinates. dump1090 discards decoded positions
 that are more than about 300 nm from the configured location, so with lat 0 it most likely
 throws away every position, and the app shows "Receiver is sending no positions". On the Pi:
 
@@ -101,3 +102,40 @@ device.
 
 The app has no icon yet, so it shows a blank tile on the Home screen. A tvOS icon is an
 "App Icon & Top Shelf Image" set in an asset catalog. You can add one later.
+
+## Install on iPhone with a free Apple ID
+
+The iOS version (`SkyTV_iOS` target) shares most code with tvOS but adapts the UI for touch:
+pinch to zoom, drag to pan, tap a plane to select it, and floating buttons for settings.
+
+1. **Install Xcode** from the Mac App Store and open it once (iOS platform is included by default).
+2. **Add your Apple ID:** Xcode → Settings → Accounts → **+** → Apple ID (same as above for tvOS).
+3. **Open `SkyTV.xcodeproj`**, select the **SkyTV_iOS** target → **Signing & Capabilities** →
+   Team: your Personal Team. The bundle identifier is `com.uyaffe.skytv.ios`.
+4. **Connect your iPhone** via USB or Wi-Fi:
+   - On the iPhone: Settings → Privacy & Security → **Developer Mode** → turn it on and restart.
+   - Trust the Mac if prompted on the iPhone.
+5. **Run:** choose your iPhone as the run destination in the Xcode toolbar and press **⌘R**.
+   - If the app installs but won't open because the developer isn't trusted, approve your
+     Apple ID's profile under Settings → General → VPN & Device Management → Developer App
+     → Trust.
+
+**Renewing both apps:** The 7-day renewal script can build and install both tvOS and iOS apps. For
+the iOS version, add this to the end of the script (after the tvOS install):
+
+```sh
+# Build and install iOS version
+xcodebuild \
+  -project SkyTV.xcodeproj \
+  -scheme SkyTV_iOS \
+  -configuration Release \
+  -destination "generic/platform=iOS" \
+  clean build
+
+# Install to connected iPhone (replace with your iPhone's device ID)
+xcrun devicectl device install app \
+  --device <iPhone-device-id> \
+  build/Release-iphoneos/SkyTV_iOS.app
+```
+
+Find the iPhone's device ID with `xcrun devicectl list devices`.

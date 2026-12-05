@@ -6,12 +6,12 @@ import Observation
 @MainActor
 @Observable
 final class AppSettings {
-    static let defaultReceiverURL = "http://your-dump1090-host.local/dump1090"
+    static let defaultReceiverURL = AppSettings.bundledReceiverURL
     static let radiusOptions = [25, 50, 100, 150, 250]
     /// How much the whole screen is darkened, in percent.
     static let dimLevels = [0, 30, 50, 70, 85]
-    /// The Pi's location from receiver.json; used until the Pi or Settings provide one.
-    static let defaultLocation = CLLocationCoordinate2D(latitude: 32.0853, longitude: 34.7818)
+    /// Default antenna location; used until the Pi or Settings provide one.
+    static let defaultLocation = AppSettings.bundledLocation
 
     /// Folder that contains data/aircraft.json and data/receiver.json.
     var receiverURL: String { didSet { save(receiverURL, Key.receiverURL) } }
@@ -29,13 +29,36 @@ final class AppSettings {
     /// Key typed in Settings. Overrides the one in Secrets.plist when not empty.
     var aisstreamKey: String { didSet { save(aisstreamKey, Key.aisstreamKey) } }
 
-    /// The aisstream.io key from SkyTV/Secrets.plist (not in git), baked in at build time.
-    static let bundledAISKey: String = {
+    /// Load optional config from SkyTV/Secrets.plist (not in git), baked in at build time.
+    private static func loadSecrets() -> [String: Any] {
         guard let url = Bundle.main.url(forResource: "Secrets", withExtension: "plist"),
-              let values = NSDictionary(contentsOf: url) as? [String: Any],
-              let key = values["AISStreamAPIKey"] as? String,
+              let values = NSDictionary(contentsOf: url) as? [String: Any] else { return [:] }
+        return values
+    }
+    
+    /// The aisstream.io key from Secrets.plist.
+    static let bundledAISKey: String = {
+        guard let key = loadSecrets()["AISStreamAPIKey"] as? String,
               !key.hasPrefix("PASTE-") else { return "" }
         return key.trimmingCharacters(in: .whitespacesAndNewlines)
+    }()
+    
+    /// Receiver URL from Secrets.plist; falls back to placeholder when missing.
+    static let bundledReceiverURL: String = {
+        guard let url = loadSecrets()["ReceiverURL"] as? String,
+              !url.isEmpty else { return "http://your-dump1090-host.local/dump1090" }
+        return url.trimmingCharacters(in: .whitespacesAndNewlines)
+    }()
+    
+    /// Default antenna location from Secrets.plist; falls back to public location when missing.
+    static let bundledLocation: CLLocationCoordinate2D = {
+        let secrets = loadSecrets()
+        guard let lat = secrets["DefaultLatitude"] as? Double,
+              let lon = secrets["DefaultLongitude"] as? Double,
+              (-90...90).contains(lat), (-180...180).contains(lon) else {
+            return CLLocationCoordinate2D(latitude: 32.0853, longitude: 34.7818)  // Tel Aviv
+        }
+        return CLLocationCoordinate2D(latitude: lat, longitude: lon)
     }()
 
     /// The key actually used: Settings first, then Secrets.plist.

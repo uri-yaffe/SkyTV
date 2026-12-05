@@ -26,8 +26,20 @@ struct AircraftListView: View {
         }
         .padding(24)
         .background(.black.opacity(0.7), in: .rect(cornerRadius: 24))
-        .focusSection()
+        .tvFocusSection()
         .task { focusedID = aircraft.first?.id }
+    }
+}
+
+private extension View {
+    /// Applies focusSection() on tvOS, no-op on iOS
+    @ViewBuilder
+    func tvFocusSection() -> some View {
+        #if os(tvOS)
+        self.focusSection()
+        #else
+        self
+        #endif
     }
 }
 

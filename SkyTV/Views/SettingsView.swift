@@ -71,7 +71,12 @@ struct SettingsView: View {
                     ToggleRow("Speed", isOn: $settings.labelSpeed)
                 }
             }
+            #if os(tvOS)
             .frame(width: 1100, alignment: .leading)
+            #elseif os(iOS)
+            .frame(maxWidth: 1100, alignment: .leading)
+            .padding(.horizontal, 16)
+            #endif
             .padding(.vertical, 80)
             .frame(maxWidth: .infinity)
         }

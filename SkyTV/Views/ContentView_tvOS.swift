@@ -1,3 +1,4 @@
+#if os(tvOS)
 import MapKit
 import SwiftUI
 
@@ -291,3 +292,4 @@ private struct Crosshair: View {
             .allowsHitTesting(false)
     }
 }
+#endif
