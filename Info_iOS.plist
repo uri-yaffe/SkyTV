@@ -9,6 +9,8 @@
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>SkyTV shows your location on the map.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>SkyTV reads aircraft data from your ADS-B receiver on the local network.</string>
 	<!-- Support both portrait and landscape -->
