@@ -14,6 +14,7 @@ struct ContentView: View {
     @State private var selectedID: String?
     @State private var showList = false
     @State private var showSettings = false
+    @State private var userLocation: CLLocationCoordinate2D?
 
     private var selected: Aircraft? { selectedID.flatMap { store.aircraft[$0] } }
 
@@ -32,7 +33,8 @@ struct ContentView: View {
                 routes: flightInfo.routes,
                 logos: flightInfo.logos,
                 dimLevel: settings.dimLevel,
-                onTapAircraft: selectAircraft
+                onTapAircraft: selectAircraft,
+                onUserLocation: { userLocation = $0 }
             )
             .ignoresSafeArea()
 
@@ -119,6 +121,13 @@ struct ContentView: View {
         }
     }
 
+    private func centerOnUser() {
+        guard let userLocation else { return }
+        withAnimation(.easeInOut(duration: 0.4)) {
+            camera.center = userLocation
+        }
+    }
+
     private var overlays: some View {
         VStack {
             HStack {
@@ -166,6 +175,16 @@ struct ContentView: View {
                         .padding(12)
                         .background(.ultraThinMaterial)
                         .clipShape(Circle())
+                }
+
+                if userLocation != nil {
+                    Button(action: centerOnUser) {
+                        Image(systemName: "location.fill")
+                            .font(.system(size: 20))
+                            .padding(12)
+                            .background(.ultraThinMaterial)
+                            .clipShape(Circle())
+                    }
                 }
 
                 Button {
@@ -248,6 +267,8 @@ struct AircraftMapViewiOS: UIViewRepresentable {
     let logos: [String: UIImage]
     let dimLevel: Int
     let onTapAircraft: (Aircraft) -> Void
+    /// Called when the phone's own location moves noticeably (or first becomes known).
+    let onUserLocation: (CLLocationCoordinate2D) -> Void
 
     func makeCoordinator() -> MapCoordinatoriOS {
         MapCoordinatoriOS(parent: self)
@@ -258,6 +279,10 @@ struct AircraftMapViewiOS: UIViewRepresentable {
         map.delegate = context.coordinator
         map.isRotateEnabled = false
         map.overrideUserInterfaceStyle = .dark
+
+        // Show the phone's own location (the blue dot). Asks for "While Using" permission once.
+        context.coordinator.locationManager.requestWhenInUseAuthorization()
+        map.showsUserLocation = true
 
         let tapGesture = UITapGestureRecognizer(target: context.coordinator, action: #selector(MapCoordinatoriOS.handleTap))
         map.addGestureRecognizer(tapGesture)
@@ -302,6 +327,11 @@ struct AircraftMapViewiOS: UIViewRepresentable {
         private var lastRegionChangeTime: Date?
         private var lastAppliedCamera: CameraState?
         private static let updateCooldown: TimeInterval = 0.5
+        let locationManager = CLLocationManager()
+        private var lastReportedUserLocation: CLLocationCoordinate2D?
+        /// Report the user's location to SwiftUI only after moving this far, so the
+        /// screen isn't redrawn on every GPS update.
+        private static let userLocationReportNM = 0.01
 
         init(parent: AircraftMapViewiOS) {
             self.parent = parent
@@ -344,6 +374,17 @@ struct AircraftMapViewiOS: UIViewRepresentable {
             }
         }
         
+        func mapView(_ mapView: MKMapView, didUpdate userLocation: MKUserLocation) {
+            guard let location = userLocation.location else { return }
+            let coordinate = location.coordinate
+            if let last = lastReportedUserLocation,
+               last.distanceNM(to: coordinate) < Self.userLocationReportNM {
+                return
+            }
+            lastReportedUserLocation = coordinate
+            parent.onUserLocation(coordinate)
+        }
+
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
             return true
         }
@@ -693,6 +734,8 @@ struct AircraftMapViewiOS: UIViewRepresentable {
                 return RingLabelView(annotation: ring, text: ring.text)
             case is ReceiverAnnotation:
                 return ReceiverView(annotation: annotation)
+            case is MKUserLocation:
+                return nil  // system blue dot
             default:
                 return nil
             }

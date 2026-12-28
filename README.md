@@ -107,6 +107,8 @@ The app has no icon yet, so it shows a blank tile on the Home screen. A tvOS ico
 
 The iOS version (`SkyTV_iOS` target) shares most code with tvOS but adapts the UI for touch:
 pinch to zoom, drag to pan, tap a plane to select it, and floating buttons for settings.
+It also shows your own location as a blue dot (iOS asks for location permission on first
+launch), and a location button re-centers the map on you. The Apple TV version is unchanged.
 
 1. **Install Xcode** from the Mac App Store and open it once (iOS platform is included by default).
 2. **Add your Apple ID:** Xcode → Settings → Accounts → **+** → Apple ID (same as above for tvOS).
