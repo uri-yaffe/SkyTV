@@ -150,3 +150,20 @@ struct RemoteHint: View {
         return "▲ ▼ ◀ ▶ pan  ·  ⏯ zoom mode  ·  Click: select aircraft  ·  Back: menu"
     }
 }
+
+/// Stopwatch showing how long ago a new rain radar frame appeared, as mm:ss. It restarts at
+/// 00:00 whenever `since` changes.
+struct RadarAgeView: View {
+    let since: Date
+    let fontSize: CGFloat
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let seconds = max(0, Int(context.date.timeIntervalSince(since)))
+            Label(String(format: "%02d:%02d", seconds / 60, seconds % 60), systemImage: "timer")
+                .font(.system(size: fontSize))
+                .monospacedDigit()
+                .foregroundStyle(.white.opacity(0.5))
+        }
+    }
+}

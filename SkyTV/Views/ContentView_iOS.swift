@@ -145,6 +145,9 @@ struct ContentView: View {
                         Text(radarStore.attribution)
                             .font(.system(size: 12))
                             .foregroundStyle(.white.opacity(0.5))
+                        if let updatedAt = radarStore.updatedAt {
+                            RadarAgeView(since: updatedAt, fontSize: 12)
+                        }
                     }
                     if settings.mapStyle == .darkGray {
                         Text(MapStyleOption.darkGrayAttribution)
