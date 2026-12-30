@@ -37,6 +37,9 @@ final class RadarStore {
     private(set) var source: Source?
     /// When the shown frame was recorded.
     private(set) var frameTime: Date?
+    /// When a new frame last appeared on the map (not when it was recorded). Drives the
+    /// on-screen stopwatch, which restarts at 00:00 each time this changes.
+    private(set) var updatedAt: Date?
 
     var attribution: String {
         source == .rainViewer ? "Weather data by RainViewer" : "Radar: Israel Meteorological Service"
@@ -65,6 +68,7 @@ final class RadarStore {
         layer = nil
         source = nil
         frameTime = nil
+        updatedAt = nil
     }
 
     private func loadIMS() async throws {
@@ -80,12 +84,17 @@ final class RadarStore {
         layer = .image(RadarImage(file: frame.file_name, image: image))
         source = .ims
         frameTime = time
+        updatedAt = Date()
     }
 
     private func loadRainViewer() async throws {
         let manifest = try await FeedClient.rainViewerManifest()
         guard let frame = manifest.radar?.past.last else { throw RadarError.rainViewerNoFrame }
-        layer = .tiles(Self.template(host: manifest.host, path: frame.path))
+        let newLayer = RadarLayer.tiles(Self.template(host: manifest.host, path: frame.path))
+        // RainViewer is reloaded every few minutes even when its newest frame hasn't changed,
+        // so only a different frame restarts the stopwatch.
+        if newLayer != layer { updatedAt = Date() }
+        layer = newLayer
         source = .rainViewer
         frameTime = Date(timeIntervalSince1970: TimeInterval(frame.time))
     }
